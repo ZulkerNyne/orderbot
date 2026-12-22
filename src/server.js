@@ -8,6 +8,9 @@ const helmet = require('helmet');
 const cors = require('cors');
 const rateLimit = require('express-rate-limit');
 const stripe = require('stripe');
+const multer = require('multer');
+const sharp = require('sharp');
+const { S3Client, PutObjectCommand, DeleteObjectCommand } = require('@aws-sdk/client-s3');
 
 const db = require('./db');
 const agent = require('./services/ai-agent');
@@ -20,6 +23,24 @@ const JWT_SECRET = process.env.JWT_SECRET || 'orderbot-secret-change-in-producti
 const STRIPE_SECRET = process.env.STRIPE_SECRET_KEY;
 const STRIPE_WEBHOOK_SECRET = process.env.STRIPE_WEBHOOK_SECRET;
 const stripeClient = STRIPE_SECRET ? stripe(STRIPE_SECRET) : null;
+
+// ── Cloudflare R2 (S3-compatible) ──
+const R2_ACCOUNT_ID = process.env.R2_ACCOUNT_ID;
+const R2_ACCESS_KEY = process.env.R2_ACCESS_KEY_ID;
+const R2_SECRET_KEY = process.env.R2_SECRET_ACCESS_KEY;
+const R2_BUCKET = process.env.R2_BUCKET_NAME || 'orderbot-images';
+const R2_PUBLIC_URL = process.env.R2_PUBLIC_URL; // e.g. https://images.yourdomain.com
+
+const r2Client = R2_ACCOUNT_ID && R2_ACCESS_KEY ? new S3Client({
+  region: 'auto',
+  endpoint: `https://${R2_ACCOUNT_ID}.r2.cloudflarestorage.com`,
+  credentials: { accessKeyId: R2_ACCESS_KEY, secretAccessKey: R2_SECRET_KEY },
+}) : null;
+
+const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 5 * 1024 * 1024 }, fileFilter: (req, file, cb) => {
+  if (file.mimetype.startsWith('image/')) cb(null, true);
+  else cb(new Error('Only images allowed'));
+}});
 
 // ── Production middleware ──
 app.use(helmet({ contentSecurityPolicy: false, crossOriginEmbedderPolicy: false }));
@@ -291,6 +312,62 @@ app.put('/api/owner/:slug/menu', verifyToken, requireOwner, (req, res) => {
   if (!req.body.categories || !Array.isArray(req.body.categories)) return res.status(400).json({ error: 'categories array required' });
   db.updateMenu(restaurant.id, req.body.categories);
   res.json({ success: true });
+});
+
+// ── Menu item image upload ──
+app.post('/api/owner/:slug/menu/upload-image', verifyToken, requireOwner, upload.single('image'), async (req, res) => {
+  const restaurant = db.getRestaurantBySlug(req.params.slug);
+  if (!restaurant) return res.status(404).json({ error: 'Not found' });
+  if (!req.file) return res.status(400).json({ error: 'No image file provided' });
+
+  const { itemId, categoryName } = req.body;
+  if (!itemId) return res.status(400).json({ error: 'itemId required' });
+
+  try {
+    const resized = await sharp(req.file.buffer)
+      .resize(600, 400, { fit: 'cover', position: 'center' })
+      .jpeg({ quality: 80 })
+      .toBuffer();
+
+    const key = `${restaurant.slug}/${itemId}-${Date.now()}.jpg`;
+
+    if (r2Client) {
+      await r2Client.send(new PutObjectCommand({
+        Bucket: R2_BUCKET,
+        Key: key,
+        Body: resized,
+        ContentType: 'image/jpeg',
+      }));
+      const imageUrl = R2_PUBLIC_URL ? `${R2_PUBLIC_URL}/${key}` : `https://${R2_BUCKET}.${R2_ACCOUNT_ID}.r2.dev/${key}`;
+
+      const menu = db.getMenu(restaurant.id);
+      for (const cat of menu.categories) {
+        const item = cat.items.find(i => i.id === itemId);
+        if (item) { item.image = imageUrl; break; }
+      }
+      db.updateMenu(restaurant.id, menu.categories);
+      res.json({ success: true, imageUrl });
+    } else {
+      // Fallback: save to local /uploads folder
+      const uploadsDir = path.join(__dirname, '..', 'public', 'uploads', restaurant.slug);
+      const fs = require('fs');
+      if (!fs.existsSync(uploadsDir)) fs.mkdirSync(uploadsDir, { recursive: true });
+      const filename = `${itemId}-${Date.now()}.jpg`;
+      fs.writeFileSync(path.join(uploadsDir, filename), resized);
+      const imageUrl = `/uploads/${restaurant.slug}/${filename}`;
+
+      const menu = db.getMenu(restaurant.id);
+      for (const cat of menu.categories) {
+        const item = cat.items.find(i => i.id === itemId);
+        if (item) { item.image = imageUrl; break; }
+      }
+      db.updateMenu(restaurant.id, menu.categories);
+      res.json({ success: true, imageUrl });
+    }
+  } catch (err) {
+    console.error('Image upload error:', err);
+    res.status(500).json({ error: 'Image upload failed' });
+  }
 });
 
 app.put('/api/owner/:slug/settings', verifyToken, requireOwner, (req, res) => {

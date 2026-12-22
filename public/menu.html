@@ -45,9 +45,11 @@
     .item-card {
       background: #FFFDF9; border: 2px solid #31212B;
       border-radius: 18px 22px 20px 16px / 20px 16px 22px 18px;
-      padding: 14px; cursor: pointer; transition: transform 0.15s, box-shadow 0.15s;
-      box-shadow: 3px 4px 0 #31212B; display: flex; flex-direction: column; gap: 6px;
+      cursor: pointer; transition: transform 0.15s, box-shadow 0.15s;
+      box-shadow: 3px 4px 0 #31212B; display: flex; flex-direction: column; overflow: hidden;
     }
+    .item-card .item-img { width: 100%; height: 120px; object-fit: cover; }
+    .item-card .item-body { padding: 12px 14px; display: flex; flex-direction: column; gap: 4px; flex: 1; }
     .item-card:hover { transform: translate(-1px, -2px); box-shadow: 4px 6px 0 #31212B; }
     .item-card.unavailable { opacity: 0.5; pointer-events: none; }
     .item-name { font-weight: 700; font-size: 0.95rem; line-height: 1.2; }
@@ -383,11 +385,14 @@
           <div class="items-grid">
             ${cat.items.filter(i => i.available !== false).map(item => `
               <div class="item-card" onclick="openItem('${item.id}', '${cat.name}')">
-                <div class="item-name">${item.name}</div>
-                <div class="item-desc">${item.description || ''}</div>
-                <div class="item-bottom">
-                  <span class="item-price">$${item.price.toFixed(2)}</span>
-                  <button class="add-btn" onclick="event.stopPropagation(); quickAdd('${item.id}', '${cat.name}')">+</button>
+                ${item.image ? `<img src="${item.image}" class="item-img" alt="${item.name}">` : ''}
+                <div class="item-body">
+                  <div class="item-name">${item.name}</div>
+                  <div class="item-desc">${item.description || ''}</div>
+                  <div class="item-bottom">
+                    <span class="item-price">$${item.price.toFixed(2)}</span>
+                    <button class="add-btn" onclick="event.stopPropagation(); quickAdd('${item.id}', '${cat.name}')">+</button>
+                  </div>
                 </div>
               </div>
             `).join('')}

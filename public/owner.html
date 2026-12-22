@@ -44,6 +44,9 @@
     .menu-item .name { flex: 1; }
     .menu-item .price { color: #E6755D; font-weight: 600; min-width: 60px; }
     .menu-item button { padding: 4px 8px; font-size: 11px; }
+    .menu-item .item-img { width: 48px; height: 48px; border-radius: 8px; object-fit: cover; border: 2px solid #31212B; }
+    .menu-item .img-placeholder { width: 48px; height: 48px; border-radius: 8px; background: #EDE6DF; border: 2px dashed #6D5764; display: flex; align-items: center; justify-content: center; color: #6D5764; font-size: 16px; cursor: pointer; }
+    .upload-input { display: none; }
     .order-row { display: flex; align-items: center; gap: 12px; padding: 12px; background: #F6F2EE; border-radius: 8px; margin-bottom: 8px; font-size: 13px; flex-wrap: wrap; }
     .order-row .id { font-weight: 700; min-width: 90px; }
     .order-row .items { flex: 1; color: #6D5764; min-width: 150px; }
@@ -284,9 +287,14 @@
           <h4>${cat.emoji} ${cat.name} <button class="btn btn-sm btn-danger" onclick="deleteCategory(${ci})">Remove</button></h4>
           ${cat.items.map((item, ii) => `
             <div class="menu-item">
+              ${item.image
+                ? `<img src="${item.image}" class="item-img" onclick="document.getElementById('upload-${ci}-${ii}').click()" title="Click to change photo">`
+                : `<div class="img-placeholder" onclick="document.getElementById('upload-${ci}-${ii}').click()" title="Upload photo">📷</div>`
+              }
+              <input type="file" accept="image/*" class="upload-input" id="upload-${ci}-${ii}" onchange="uploadImage(this, '${item.id}', '${cat.name}')">
               <span class="name">${item.name} <span style="color:#64748b;font-size:11px">${item.description || ''}</span></span>
               <span class="price">$${item.price.toFixed(2)}</span>
-              <span style="color:${item.available !== false ? '#9303C5' : '#ef4444'};font-size:16px">${item.available !== false ? 'O' : 'X'}</span>
+              <span style="color:${item.available !== false ? '#7E9760' : '#ef4444'};font-size:16px">${item.available !== false ? '●' : '○'}</span>
               <button class="btn btn-sm btn-secondary" onclick="toggleItem(${ci},${ii})">${item.available !== false ? 'Disable' : 'Enable'}</button>
               <button class="btn btn-sm btn-danger" onclick="deleteItem(${ci},${ii})">X</button>
             </div>
@@ -487,6 +495,35 @@
       });
       showToast('Reply posted!');
       loadReviews();
+    }
+
+    async function uploadImage(input, itemId, categoryName) {
+      if (!input.files || !input.files[0]) return;
+      const file = input.files[0];
+      if (file.size > 5 * 1024 * 1024) return showToast('Image too large (max 5MB)');
+
+      const formData = new FormData();
+      formData.append('image', file);
+      formData.append('itemId', itemId);
+      formData.append('categoryName', categoryName);
+
+      showToast('Uploading photo...');
+      try {
+        const res = await fetch(`/api/owner/${restaurant.slug}/menu/upload-image`, {
+          method: 'POST',
+          headers: { 'Authorization': `Bearer ${token}` },
+          body: formData
+        });
+        const data = await res.json();
+        if (res.ok) {
+          showToast('Photo uploaded!');
+          loadMenu();
+        } else {
+          showToast(data.error || 'Upload failed');
+        }
+      } catch {
+        showToast('Upload failed — check connection');
+      }
     }
 
     async function changePassword() {
