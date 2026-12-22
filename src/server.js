@@ -44,7 +44,15 @@ const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 5 *
 
 // ── Production middleware ──
 app.use(helmet({ contentSecurityPolicy: false, crossOriginEmbedderPolicy: false }));
-app.use(cors({ origin: process.env.CORS_ORIGIN || '*' }));
+const allowedOrigins = process.env.CORS_ORIGIN && process.env.CORS_ORIGIN !== '*'
+  ? process.env.CORS_ORIGIN.split(',').map(o => o.trim())
+  : null;
+app.use(cors({
+  origin: allowedOrigins ? (origin, cb) => {
+    if (!origin || allowedOrigins.includes(origin)) cb(null, true);
+    else cb(new Error('Not allowed by CORS'));
+  } : '*'
+}));
 
 const apiLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
@@ -55,11 +63,39 @@ const apiLimiter = rateLimit({
 });
 app.use('/api/', apiLimiter);
 
+const authLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 10,
+  message: { error: 'Too many login attempts, try again in 15 minutes' }
+});
+app.use('/api/admin/login', authLimiter);
+app.use('/api/owner/login', authLimiter);
+
+const orderLimiter = rateLimit({
+  windowMs: 60 * 1000,
+  max: 10,
+  message: { error: 'Too many orders, slow down' }
+});
+
 const simulatorLimiter = rateLimit({
   windowMs: 60 * 1000,
   max: 60,
   message: { error: 'Slow down! Too many messages' }
 });
+
+function sanitize(str) {
+  if (typeof str !== 'string') return str;
+  return str.replace(/[<>&"']/g, c => ({ '<':'&lt;', '>':'&gt;', '&':'&amp;', '"':'&quot;', "'":'&#x27;' }[c]));
+}
+
+function sanitizeObj(obj) {
+  if (!obj || typeof obj !== 'object') return obj;
+  const clean = Array.isArray(obj) ? [] : {};
+  for (const [k, v] of Object.entries(obj)) {
+    clean[k] = typeof v === 'string' ? sanitize(v) : typeof v === 'object' ? sanitizeObj(v) : v;
+  }
+  return clean;
+}
 
 // Stripe webhook needs raw body — must be before express.json()
 app.post('/api/stripe/webhook', express.raw({ type: 'application/json' }), (req, res) => {
@@ -139,21 +175,39 @@ function requireOwner(req, res, next) {
   next();
 }
 
-// ── WebSocket (keyed by restaurant) ──
+// ── WebSocket (keyed by restaurant for kitchen, by orderId for customers) ──
 const kitchenClients = new Map();
+const customerClients = new Map();
 wss.on('connection', (ws, req) => {
   const url = new URL(req.url, 'http://localhost');
   const restaurantId = url.searchParams.get('restaurant');
-  if (!kitchenClients.has(restaurantId)) kitchenClients.set(restaurantId, new Set());
-  kitchenClients.get(restaurantId).add(ws);
-  ws.on('close', () => {
-    const set = kitchenClients.get(restaurantId);
-    if (set) { set.delete(ws); if (!set.size) kitchenClients.delete(restaurantId); }
-  });
+  const orderId = url.searchParams.get('order');
+  if (orderId) {
+    if (!customerClients.has(orderId)) customerClients.set(orderId, new Set());
+    customerClients.get(orderId).add(ws);
+    ws.on('close', () => {
+      const set = customerClients.get(orderId);
+      if (set) { set.delete(ws); if (!set.size) customerClients.delete(orderId); }
+    });
+  } else if (restaurantId) {
+    if (!kitchenClients.has(restaurantId)) kitchenClients.set(restaurantId, new Set());
+    kitchenClients.get(restaurantId).add(ws);
+    ws.on('close', () => {
+      const set = kitchenClients.get(restaurantId);
+      if (set) { set.delete(ws); if (!set.size) kitchenClients.delete(restaurantId); }
+    });
+  }
 });
 
 function broadcastToKitchen(restaurantId, data) {
   const clients = kitchenClients.get(restaurantId);
+  if (!clients) return;
+  const msg = JSON.stringify(data);
+  for (const ws of clients) { if (ws.readyState === 1) ws.send(msg); }
+}
+
+function broadcastToCustomer(orderId, data) {
+  const clients = customerClients.get(orderId);
   if (!clients) return;
   const msg = JSON.stringify(data);
   for (const ws of clients) { if (ws.readyState === 1) ws.send(msg); }
@@ -216,16 +270,26 @@ app.get('/api/menu/:slug', (req, res) => {
   res.json({ categories: menu.categories || [] });
 });
 
-app.post('/api/menu-order/:slug', (req, res) => {
+app.post('/api/menu-order/:slug', orderLimiter, (req, res) => {
   const restaurant = db.getRestaurantBySlug(req.params.slug);
   if (!restaurant) return res.status(404).json({ error: 'Restaurant not found' });
   const { phone, name, items, specialInstructions, deliveryType, address, paymentMethod, tableNumber } = req.body;
-  if (!items || !items.length) return res.status(400).json({ error: 'No items in order' });
+  if (!items || !Array.isArray(items) || !items.length || items.length > 50) return res.status(400).json({ error: 'Invalid order items' });
 
-  if (name && phone) db.upsertCustomer(restaurant.id, phone, { name });
+  const cleanName = sanitize((name || 'Guest').slice(0, 100));
+  const cleanPhone = sanitize((phone || 'web-' + Date.now()).slice(0, 30));
+  if (cleanName && cleanPhone) db.upsertCustomer(restaurant.id, cleanPhone, { name: cleanName });
 
-  const cart = { items: items.map(i => ({ id: i.id, name: i.name, price: i.price, qty: i.qty })), specialInstructions: specialInstructions || [] };
-  const order = db.createOrder(restaurant.id, phone, cart, deliveryType || 'dine_in', address, paymentMethod || 'cash', tableNumber);
+  const cleanItems = items.slice(0, 50).map(i => ({
+    id: sanitize(String(i.id || '').slice(0, 50)),
+    name: sanitize(String(i.name || '').slice(0, 200)),
+    price: Math.max(0, Math.min(9999, Number(i.price) || 0)),
+    qty: Math.max(1, Math.min(20, parseInt(i.qty) || 1))
+  }));
+  const cleanInstructions = Array.isArray(specialInstructions) ? specialInstructions.slice(0, 20).map(s => sanitize(String(s).slice(0, 500))) : [];
+  const cart = { items: cleanItems, specialInstructions: cleanInstructions };
+  const cleanAddress = address ? sanitize(String(address).slice(0, 500)) : null;
+  const order = db.createOrder(restaurant.id, cleanPhone, cart, deliveryType || 'dine_in', cleanAddress, paymentMethod || 'cash', tableNumber);
   broadcastToKitchen(restaurant.id, { type: 'new_order', order, time: new Date().toISOString() });
   res.json({ success: true, orderId: order.id, shortId: order.shortId, estimatedMinutes: order.estimatedMinutes });
 });
@@ -272,6 +336,7 @@ app.post('/api/orders/:id/status', (req, res) => {
   const order = db.updateOrderStatus(req.params.id, status);
   if (!order) return res.status(404).json({ error: 'Order not found' });
   broadcastToKitchen(order.restaurantId, { type: 'status_update', order, time: new Date().toISOString() });
+  broadcastToCustomer(req.params.id, { type: 'status_update', status, orderId: req.params.id });
   res.json(order);
 });
 
@@ -720,19 +785,26 @@ app.get('/api/reviews/:slug', (req, res) => {
   res.json({ reviews, stats });
 });
 
-app.post('/api/reviews/:slug', (req, res) => {
+app.post('/api/reviews/:slug', orderLimiter, (req, res) => {
   const restaurant = db.getRestaurantBySlug(req.params.slug);
   if (!restaurant) return res.status(404).json({ error: 'Not found' });
   const { rating, name, comment, orderId, phone } = req.body;
-  if (!rating || rating < 1 || rating > 5) return res.status(400).json({ error: 'Rating 1-5 required' });
-  const review = db.createReview(restaurant.id, { rating, name, comment, orderId, phone });
+  const r = parseInt(rating);
+  if (!r || r < 1 || r > 5) return res.status(400).json({ error: 'Rating 1-5 required' });
+  const review = db.createReview(restaurant.id, {
+    rating: r,
+    name: sanitize(String(name || 'Guest').slice(0, 100)),
+    comment: sanitize(String(comment || '').slice(0, 1000)),
+    orderId: orderId ? sanitize(String(orderId).slice(0, 50)) : undefined,
+    phone: phone ? sanitize(String(phone).slice(0, 30)) : undefined
+  });
   res.json(review);
 });
 
 app.post('/api/owner/:slug/reviews/:reviewId/reply', verifyToken, requireOwner, (req, res) => {
   const { reply } = req.body;
   if (!reply) return res.status(400).json({ error: 'Reply text required' });
-  const review = db.replyToReview(req.params.reviewId, reply);
+  const review = db.replyToReview(req.params.reviewId, sanitize(String(reply).slice(0, 1000)));
   if (!review) return res.status(404).json({ error: 'Review not found' });
   res.json(review);
 });

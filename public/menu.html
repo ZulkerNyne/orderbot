@@ -185,7 +185,7 @@
     .type-btn.active { background: #31212B; color: #FFFDF9; }
     .type-btn:hover:not(.active) { background: #EDE6DF; }
 
-    /* Order confirmation */
+    /* Order confirmation & tracking */
     .confirmation {
       display: none; position: fixed; inset: 0; background: #F6F2EE; z-index: 300;
       flex-direction: column; align-items: center; justify-content: center; padding: 24px; text-align: center;
@@ -194,12 +194,32 @@
     .confirmation .check { font-size: 4rem; margin-bottom: 16px; }
     .confirmation h2 { font-family: 'Fredoka', sans-serif; font-size: 1.6rem; margin-bottom: 8px; }
     .confirmation .order-id { color: #E6755D; font-family: 'Fredoka', sans-serif; font-size: 1.1rem; font-weight: 600; margin-bottom: 8px; }
-    .confirmation .eta { color: #6D5764; margin-bottom: 24px; }
+    .confirmation .eta { color: #6D5764; margin-bottom: 16px; }
     .confirmation .done-btn {
       padding: 14px 32px; background: #31212B; color: #FFFDF9; border: 2px solid #31212B;
       border-radius: 9999px; font-size: 1rem; font-weight: 700; cursor: pointer; font-family: inherit;
       box-shadow: 0 4px 0 rgba(49,33,43,0.25);
     }
+    .status-tracker { margin-bottom: 20px; width: 100%; max-width: 320px; }
+    .status-step { display: flex; align-items: center; gap: 12px; padding: 10px 0; position: relative; }
+    .status-dot { width: 28px; height: 28px; border-radius: 50%; border: 3px solid #DFD4C9; display: flex; align-items: center; justify-content: center; font-size: 14px; background: #F6F2EE; flex-shrink: 0; }
+    .status-dot.active { border-color: #E6755D; background: #E6755D; color: white; }
+    .status-dot.done { border-color: #7E9760; background: #7E9760; color: white; }
+    .status-label { font-weight: 600; font-size: 0.95rem; color: #9A8692; text-align: left; }
+    .status-label.active { color: #31212B; }
+    .status-line { position: absolute; left: 13px; top: 38px; width: 3px; height: 20px; background: #DFD4C9; }
+    .status-line.done { background: #7E9760; }
+    .keep-open-msg { font-size: 0.85rem; color: #9A8692; margin-bottom: 20px; font-style: italic; }
+    .review-box { width: 100%; max-width: 320px; margin-top: 16px; display: none; }
+    .review-box.show { display: block; }
+    .review-title { font-family: 'Fredoka', sans-serif; font-size: 1.2rem; margin-bottom: 12px; }
+    .stars { display: flex; justify-content: center; gap: 8px; margin-bottom: 12px; }
+    .star { font-size: 2rem; cursor: pointer; opacity: 0.3; transition: opacity 0.15s; }
+    .star.lit { opacity: 1; }
+    .review-comment { width: 100%; padding: 10px 14px; border: 2px solid #31212B; border-radius: 14px; background: #F6F2EE; font-family: inherit; font-size: 0.9rem; resize: none; }
+    .review-comment:focus { outline: none; box-shadow: 3px 3px 0 #8CC9EB; background: #FFFDF9; }
+    .review-submit { margin-top: 10px; padding: 12px 28px; background: #7E9760; color: #FFFDF9; border: 2px solid #31212B; border-radius: 9999px; font-size: 0.95rem; font-weight: 700; cursor: pointer; font-family: inherit; box-shadow: 0 4px 0 rgba(49,33,43,0.25); }
+    .review-thanks { display: none; font-family: 'Fredoka', sans-serif; font-size: 1.1rem; color: #7E9760; margin-top: 12px; }
 
     .toast {
       position: fixed; top: 20px; left: 50%; transform: translateX(-50%); background: #FFFDF9;
@@ -318,13 +338,47 @@
     </div>
   </div>
 
-  <!-- Order Confirmation -->
+  <!-- Order Tracking -->
   <div class="confirmation" id="confirmation">
-    <div class="check">✓</div>
-    <h2>Order Confirmed!</h2>
+    <div class="check" id="confirmIcon">✓</div>
+    <h2 id="confirmTitle">Order Placed!</h2>
     <div class="order-id" id="confirmOrderId"></div>
     <div class="eta" id="confirmEta"></div>
-    <button class="done-btn" onclick="goBack()">Back to Menu</button>
+
+    <div class="status-tracker" id="statusTracker">
+      <div class="status-step">
+        <div class="status-dot done" id="dot-confirmed">✓</div>
+        <span class="status-label active" id="label-confirmed">Order received</span>
+        <div class="status-line done" id="line-confirmed"></div>
+      </div>
+      <div class="status-step">
+        <div class="status-dot" id="dot-preparing"></div>
+        <span class="status-label" id="label-preparing">Preparing</span>
+        <div class="status-line" id="line-preparing"></div>
+      </div>
+      <div class="status-step">
+        <div class="status-dot" id="dot-ready"></div>
+        <span class="status-label" id="label-ready">Ready for pickup</span>
+      </div>
+    </div>
+
+    <div class="keep-open-msg" id="keepOpenMsg">Keep this page open — we'll notify you when it's ready</div>
+
+    <div class="review-box" id="reviewBox">
+      <div class="review-title">How was everything?</div>
+      <div class="stars" id="reviewStars">
+        <span class="star" onclick="setRating(1)">★</span>
+        <span class="star" onclick="setRating(2)">★</span>
+        <span class="star" onclick="setRating(3)">★</span>
+        <span class="star" onclick="setRating(4)">★</span>
+        <span class="star" onclick="setRating(5)">★</span>
+      </div>
+      <textarea class="review-comment" id="reviewComment" placeholder="Tell us about your experience..." rows="2"></textarea>
+      <button class="review-submit" onclick="submitReview()">Submit Review</button>
+      <div class="review-thanks" id="reviewThanks">Thank you for your review!</div>
+    </div>
+
+    <button class="done-btn" onclick="goBack()" style="margin-top:16px">Order Again</button>
   </div>
 
   <div class="nav-bar" id="navbar"></div>
@@ -672,9 +726,17 @@
           cart = [];
           updateCartBar();
           closeCart();
-          document.getElementById('confirmOrderId').textContent = data.shortId;
+          currentOrderId = data.orderId;
+          document.getElementById('confirmOrderId').textContent = `Order #${data.shortId}`;
           document.getElementById('confirmEta').textContent = `Estimated ready in ${data.estimatedMinutes} minutes`;
+          document.getElementById('confirmIcon').textContent = '✓';
+          document.getElementById('confirmTitle').textContent = 'Order Placed!';
+          document.getElementById('keepOpenMsg').style.display = 'block';
+          document.getElementById('reviewBox').classList.remove('show');
+          document.getElementById('reviewThanks').style.display = 'none';
+          resetStatusTracker();
           document.getElementById('confirmation').classList.add('open');
+          connectOrderWS(data.orderId);
         } else {
           showToast(data.error || 'Order failed');
         }
@@ -683,11 +745,113 @@
       }
     }
 
+    let currentOrderId = null;
+    let orderWS = null;
+    let reviewRating = 0;
+
     function goBack() {
       document.getElementById('confirmation').classList.remove('open');
       checkoutOpen = false;
       document.getElementById('checkoutSheet').classList.remove('open');
       document.getElementById('checkoutBtn').textContent = 'Place Order';
+      if (orderWS) { orderWS.close(); orderWS = null; }
+    }
+
+    function connectOrderWS(orderId) {
+      if (orderWS) orderWS.close();
+      const proto = location.protocol === 'https:' ? 'wss' : 'ws';
+      orderWS = new WebSocket(`${proto}://${location.host}/ws?order=${orderId}`);
+      orderWS.onmessage = (e) => {
+        try {
+          const msg = JSON.parse(e.data);
+          if (msg.type === 'status_update') updateOrderStatus(msg.status);
+        } catch {}
+      };
+      orderWS.onclose = () => {
+        if (currentOrderId && document.getElementById('confirmation').classList.contains('open')) {
+          setTimeout(() => connectOrderWS(currentOrderId), 3000);
+        }
+      };
+    }
+
+    function resetStatusTracker() {
+      ['confirmed', 'preparing', 'ready'].forEach(s => {
+        document.getElementById(`dot-${s}`).className = 'status-dot' + (s === 'confirmed' ? ' done' : '');
+        document.getElementById(`dot-${s}`).textContent = s === 'confirmed' ? '✓' : '';
+        document.getElementById(`label-${s}`).className = 'status-label' + (s === 'confirmed' ? ' active' : '');
+      });
+      ['confirmed', 'preparing'].forEach(s => {
+        const line = document.getElementById(`line-${s}`);
+        if (line) line.className = 'status-line' + (s === 'confirmed' ? ' done' : '');
+      });
+    }
+
+    function updateOrderStatus(status) {
+      const steps = ['confirmed', 'preparing', 'ready'];
+      const idx = steps.indexOf(status);
+      if (idx === -1 && (status === 'served' || status === 'picked_up')) {
+        updateOrderStatus('ready');
+        return;
+      }
+      if (idx === -1) return;
+
+      steps.forEach((s, i) => {
+        const dot = document.getElementById(`dot-${s}`);
+        const label = document.getElementById(`label-${s}`);
+        const line = document.getElementById(`line-${s}`);
+        if (i < idx) {
+          dot.className = 'status-dot done'; dot.textContent = '✓';
+          label.className = 'status-label active';
+          if (line) line.className = 'status-line done';
+        } else if (i === idx) {
+          dot.className = 'status-dot active'; dot.textContent = i === idx ? '✓' : '';
+          label.className = 'status-label active';
+          if (line) line.className = 'status-line';
+        } else {
+          dot.className = 'status-dot'; dot.textContent = '';
+          label.className = 'status-label';
+          if (line) line.className = 'status-line';
+        }
+      });
+
+      if (status === 'preparing') {
+        document.getElementById('confirmIcon').textContent = '👨‍🍳';
+        document.getElementById('confirmTitle').textContent = 'Preparing your order...';
+        document.getElementById('confirmEta').textContent = 'Almost there!';
+      }
+
+      if (status === 'ready') {
+        document.getElementById('confirmIcon').textContent = '🎉';
+        document.getElementById('confirmTitle').textContent = 'Your order is ready!';
+        document.getElementById('confirmEta').textContent = 'Pick up at the counter';
+        document.getElementById('keepOpenMsg').style.display = 'none';
+        document.getElementById('reviewBox').classList.add('show');
+        if ('vibrate' in navigator) navigator.vibrate([200, 100, 200]);
+      }
+    }
+
+    function setRating(n) {
+      reviewRating = n;
+      document.querySelectorAll('#reviewStars .star').forEach((s, i) => {
+        s.classList.toggle('lit', i < n);
+      });
+    }
+
+    async function submitReview() {
+      if (reviewRating === 0) { showToast('Please tap a star rating'); return; }
+      const comment = document.getElementById('reviewComment').value.trim();
+      try {
+        await fetch(`/api/reviews/${slug}`, {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ rating: reviewRating, comment, name: 'Guest' })
+        });
+        document.getElementById('reviewStars').style.display = 'none';
+        document.querySelector('.review-comment').style.display = 'none';
+        document.querySelector('.review-submit').style.display = 'none';
+        document.getElementById('reviewThanks').style.display = 'block';
+      } catch {
+        showToast('Could not submit review');
+      }
     }
 
     function showToast(msg) {
