@@ -80,6 +80,13 @@
     .modal-desc { color: #6D5764; font-size: 0.9rem; margin-bottom: 16px; line-height: 1.4; }
     .modal-price { font-family: 'Fredoka', sans-serif; font-size: 1.3rem; color: #E6755D; font-weight: 600; margin-bottom: 16px; }
 
+    .option-group { margin-bottom: 14px; }
+    .option-label { font-size: 13px; font-weight: 600; color: #31212B; margin-bottom: 8px; }
+    .option-pills { display: flex; flex-wrap: wrap; gap: 8px; }
+    .option-pill { padding: 8px 16px; border: 2px solid #31212B; border-radius: 20px; background: #F6F2EE; font-size: 13px; font-weight: 500; cursor: pointer; transition: all 0.15s ease; color: #31212B; }
+    .option-pill:hover { background: #EDE6DF; }
+    .option-pill.selected { background: #31212B; color: #FFFDF9; }
+    .option-pill .pill-price { font-size: 11px; opacity: 0.7; margin-left: 4px; }
     .qty-row { display: flex; align-items: center; gap: 16px; margin-bottom: 16px; }
     .qty-label { font-weight: 600; font-size: 0.95rem; }
     .qty-controls { display: flex; align-items: center; gap: 0; border: 2px solid #31212B; border-radius: 9999px; overflow: hidden; }
@@ -238,6 +245,14 @@
         </div>
         <button class="modal-close" onclick="closeItemModal()">✕</button>
       </div>
+      <div id="sizeOptions" class="option-group" style="display:none">
+        <div class="option-label">Size</div>
+        <div class="option-pills" id="sizePills"></div>
+      </div>
+      <div id="flavorOptions" class="option-group" style="display:none">
+        <div class="option-label">Choose your flavor</div>
+        <div class="option-pills" id="flavorPills"></div>
+      </div>
       <div class="qty-row">
         <span class="qty-label">Quantity</span>
         <div class="qty-controls">
@@ -362,7 +377,7 @@
     function renderCategories() {
       const all = [{ name: 'All', emoji: '📋' }, ...menu];
       document.getElementById('catPills').innerHTML = all.map((c, i) =>
-        `<div class="cat-pill${i === 0 ? ' active' : ''}" onclick="filterCategory(${i}, this)">${c.emoji} ${c.name}</div>`
+        `<div class="cat-pill${i === 0 ? ' active' : ''}" onclick="filterCategory(${i}, this)">${c.emoji || ''} ${c.name}</div>`
       ).join('');
     }
 
@@ -381,7 +396,7 @@
     function renderMenu() {
       document.getElementById('menuSections').innerHTML = menu.map((cat, ci) => `
         <div class="menu-section">
-          <div class="section-title">${cat.emoji} ${cat.name}</div>
+          <div class="section-title">${cat.emoji || ''} ${cat.name}</div>
           <div class="items-grid">
             ${cat.items.filter(i => i.available !== false).map(item => `
               <div class="item-card" onclick="openItem('${item.id}', '${cat.name}')">
@@ -390,7 +405,7 @@
                   <div class="item-name">${item.name}</div>
                   <div class="item-desc">${item.description || ''}</div>
                   <div class="item-bottom">
-                    <span class="item-price">$${item.price.toFixed(2)}</span>
+                    <span class="item-price">${item.sizes && item.sizes.length > 0 ? `$${item.sizes[0].price.toFixed(2)}` : `$${item.price.toFixed(2)}`}${item.sizes && item.sizes.length > 1 ? '+' : ''}</span>
                     <button class="add-btn" onclick="event.stopPropagation(); quickAdd('${item.id}', '${cat.name}')">+</button>
                   </div>
                 </div>
@@ -409,23 +424,82 @@
       return null;
     }
 
+    let selectedSize = null;
+    let selectedFlavor = null;
+
     function openItem(id, catName) {
       const item = findItem(id);
       if (!item) return;
       selectedItem = item;
       modalQty = 1;
+      selectedSize = null;
+      selectedFlavor = null;
       document.getElementById('modalName').textContent = item.name;
       document.getElementById('modalDesc').textContent = item.description || '';
-      document.getElementById('modalPrice').textContent = `$${item.price.toFixed(2)}`;
       document.getElementById('modalQty').textContent = '1';
       document.getElementById('modalNote').value = '';
+
+      const sizeEl = document.getElementById('sizeOptions');
+      const flavorEl = document.getElementById('flavorOptions');
+
+      if (item.sizes && item.sizes.length > 0) {
+        selectedSize = item.sizes[0];
+        document.getElementById('sizePills').innerHTML = item.sizes.map((s, i) =>
+          `<div class="option-pill${i === 0 ? ' selected' : ''}" onclick="pickSize(${i})">${s.label}<span class="pill-price">$${s.price.toFixed(2)}</span></div>`
+        ).join('');
+        sizeEl.style.display = 'block';
+      } else {
+        sizeEl.style.display = 'none';
+      }
+
+      if (item.flavors && item.flavors.length > 0) {
+        selectedFlavor = null;
+        document.getElementById('flavorPills').innerHTML = item.flavors.map((f, i) =>
+          `<div class="option-pill" onclick="pickFlavor(${i})">${f}</div>`
+        ).join('');
+        flavorEl.style.display = 'block';
+      } else {
+        flavorEl.style.display = 'none';
+      }
+
+      updateModalPrice();
       updateAddBtn();
       document.getElementById('itemModal').classList.add('open');
+    }
+
+    function pickSize(idx) {
+      selectedSize = selectedItem.sizes[idx];
+      document.querySelectorAll('#sizePills .option-pill').forEach((p, i) =>
+        p.classList.toggle('selected', i === idx)
+      );
+      updateModalPrice();
+      updateAddBtn();
+    }
+
+    function pickFlavor(idx) {
+      selectedFlavor = selectedItem.flavors[idx];
+      document.querySelectorAll('#flavorPills .option-pill').forEach((p, i) =>
+        p.classList.toggle('selected', i === idx)
+      );
+      updateAddBtn();
+    }
+
+    function getItemPrice() {
+      if (!selectedItem) return 0;
+      if (selectedSize) return selectedSize.price;
+      return selectedItem.price;
+    }
+
+    function updateModalPrice() {
+      const price = getItemPrice();
+      document.getElementById('modalPrice').textContent = `$${price.toFixed(2)}`;
     }
 
     function closeItemModal() {
       document.getElementById('itemModal').classList.remove('open');
       selectedItem = null;
+      selectedSize = null;
+      selectedFlavor = null;
     }
 
     function changeQty(d) {
@@ -436,30 +510,54 @@
 
     function updateAddBtn() {
       if (!selectedItem) return;
-      const total = (selectedItem.price * modalQty).toFixed(2);
-      document.getElementById('addToCartBtn').textContent = `Add to Cart — $${total}`;
+      const price = getItemPrice();
+      const hasFlavors = selectedItem.flavors && selectedItem.flavors.length > 0;
+      const needsFlavor = hasFlavors && !selectedFlavor;
+      const total = (price * modalQty).toFixed(2);
+      const btn = document.getElementById('addToCartBtn');
+      if (needsFlavor) {
+        btn.textContent = 'Pick a flavor first';
+        btn.style.opacity = '0.5';
+      } else {
+        btn.textContent = `Add to Cart — $${total}`;
+        btn.style.opacity = '1';
+      }
     }
 
     function addToCart() {
       if (!selectedItem) return;
+      const hasFlavors = selectedItem.flavors && selectedItem.flavors.length > 0;
+      if (hasFlavors && !selectedFlavor) {
+        showToast('Please pick a flavor');
+        return;
+      }
+      const price = getItemPrice();
       const note = document.getElementById('modalNote').value.trim();
-      const existing = cart.find(c => c.id === selectedItem.id && c.note === note);
+      const sizeName = selectedSize ? selectedSize.label : '';
+      const flavorName = selectedFlavor || '';
+      const cartKey = `${selectedItem.id}-${sizeName}-${flavorName}`;
+      const displayName = [selectedItem.name, sizeName, flavorName].filter(Boolean).join(' · ');
+      const existing = cart.find(c => c.cartKey === cartKey && c.note === note);
       if (existing) {
         existing.qty += modalQty;
       } else {
-        cart.push({ id: selectedItem.id, name: selectedItem.name, price: selectedItem.price, qty: modalQty, note });
+        cart.push({ id: selectedItem.id, cartKey, name: displayName, price, qty: modalQty, note });
       }
       closeItemModal();
       updateCartBar();
-      showToast(`${selectedItem.name} added!`);
+      showToast(`${displayName} added!`);
     }
 
     function quickAdd(id, catName) {
       const item = findItem(id);
       if (!item) return;
+      if ((item.sizes && item.sizes.length > 0) || (item.flavors && item.flavors.length > 0)) {
+        openItem(id, catName);
+        return;
+      }
       const existing = cart.find(c => c.id === item.id && !c.note);
       if (existing) { existing.qty++; }
-      else { cart.push({ id: item.id, name: item.name, price: item.price, qty: 1, note: '' }); }
+      else { cart.push({ id: item.id, cartKey: item.id, name: item.name, price: item.price, qty: 1, note: '' }); }
       updateCartBar();
       showToast(`${item.name} added!`);
     }
