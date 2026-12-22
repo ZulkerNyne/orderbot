@@ -651,7 +651,8 @@ app.get('/table/:slug/:tableNum', (req, res) => {
 .btn:hover{transform:translate(-1px,-2px);box-shadow:5px 7px 0 #31212B}.btn-web{background:#FFFDF9;color:#31212B}</style></head><body>
 <div class="logo">${restaurant.logo}</div><h1 class="title">${restaurant.name}</h1><div class="table-badge">Table ${table}</div>
 ${ratingText ? `<div class="rating">${ratingText}</div>` : ''}
-<a href="/order/${restaurant.slug}?table=${table}" class="btn btn-web">Order Here</a>
+<a href="/menu/${restaurant.slug}?table=${table}" class="btn btn-web">Browse Menu</a>
+<a href="/order/${restaurant.slug}?table=${table}" class="btn btn-web" style="background:#E3ECDA">Talk to Team</a>
 </body></html>`);
 });
 
