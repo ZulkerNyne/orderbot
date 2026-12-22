@@ -1,0 +1,413 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>OrderBot — Turn Your Menu Into a QR Ordering System</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,400&family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            paper: { 50: '#FFFDF9', 100: '#F6F2EE', 200: '#EDE6DF', 300: '#DFD4C9' },
+            plum: { DEFAULT: '#31212B', soft: '#4B3643', muted: '#6D5764', light: '#9A8692' },
+            skycrayon: { light: '#C9E5F4', DEFAULT: '#8CC9EB', deep: '#5AA9D6' },
+            coral: { light: '#F9D7CE', DEFAULT: '#E6755D', deep: '#CC5B43' },
+            sage: { light: '#E3ECDA', DEFAULT: '#B5C99A', deep: '#7E9760' },
+            mustard: { light: '#FBF0CC', DEFAULT: '#F2D07E', deep: '#CFA544' }
+          },
+          fontFamily: {
+            display: ['Fredoka', 'system-ui', 'sans-serif'],
+            sans: ['DM Sans', 'system-ui', 'sans-serif'],
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    :root { --paper: #F6F2EE; --paper-card: #FFFDF9; --ink: #31212B; }
+    body { background-color: var(--paper); color: var(--ink); font-family: 'DM Sans', system-ui, sans-serif; position: relative; overflow-x: hidden; }
+    .paper-grain { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 9999; opacity: 0.035; background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 240 240' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"); }
+    .sketch-card { background-color: #FFFDF9; border: 2px solid #31212B; border-radius: 22px 26px 24px 20px / 24px 20px 26px 22px; box-shadow: 4px 5px 0px #31212B; transition: transform 0.18s ease, box-shadow 0.18s ease; }
+    .sketch-card:hover { transform: translate(-1px, -2px); box-shadow: 5px 7px 0px #31212B; }
+    .sketch-card-flat { background-color: #FFFDF9; border: 2px solid #31212B; border-radius: 20px 24px 22px 18px / 22px 18px 24px 20px; }
+    .sketch-phone-clean { background-color: #FFFDF9; border: 3.5px solid #31212B; border-radius: 38px 42px 40px 36px / 40px 36px 42px 38px; box-shadow: 8px 10px 0px rgba(49,33,43,0.12); }
+    .sketch-btn-primary { background-color: #31212B; color: #FFFDF9; border: 2px solid #31212B; border-radius: 9999px; box-shadow: 0px 4px 0px rgba(49,33,43,0.25); transition: transform 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease; }
+    .sketch-btn-primary:hover { background-color: #46303E; transform: translateY(-2px); box-shadow: 0px 6px 0px rgba(49,33,43,0.22); }
+    .sketch-btn-primary:active { transform: translateY(1px); box-shadow: 0px 2px 0px rgba(49,33,43,0.22); }
+    .sketch-btn-outline { background-color: #FFFDF9; color: #31212B; border: 2px solid #31212B; border-radius: 9999px; transition: transform 0.15s ease, background-color 0.15s ease; }
+    .sketch-btn-outline:hover { background-color: #EDE6DF; transform: translateY(-2px); }
+    .sketch-divider { height: 2px; background-image: linear-gradient(to right, #31212B 55%, transparent 45%); background-size: 10px 2px; background-repeat: repeat-x; opacity: 0.45; }
+    .wordmark-underline { position: relative; display: inline-block; }
+    .wordmark-underline::after { content: ''; position: absolute; left: -1px; right: -1px; bottom: 2px; height: 4px; background-color: #E6755D; border-radius: 99px; transform: rotate(-2deg); }
+    @keyframes gentleBob { 0%, 100% { transform: translateY(0px) rotate(-1deg); } 50% { transform: translateY(-6px) rotate(-0.5deg); } }
+    @keyframes gentleBobRight { 0%, 100% { transform: translateY(6px) rotate(1.2deg); } 50% { transform: translateY(0px) rotate(0.6deg); } }
+    .bob-left { animation: gentleBob 6s ease-in-out infinite; }
+    .bob-right { animation: gentleBobRight 6.5s ease-in-out infinite; }
+    @media (max-width: 640px) { .bob-left, .bob-right { animation: none; transform: none; } }
+    .sketch-input { background-color: #F6F2EE; border: 2px solid #31212B; border-radius: 14px; color: #31212B; transition: background-color 0.15s ease, box-shadow 0.15s ease; }
+    .sketch-input:focus { outline: none; background-color: #FFFDF9; box-shadow: 3px 3px 0px #8CC9EB; }
+  </style>
+</head>
+<body class="antialiased selection:bg-skycrayon-light selection:text-plum">
+  <div class="paper-grain" aria-hidden="true"></div>
+  <svg width="0" height="0" class="absolute pointer-events-none" aria-hidden="true">
+    <defs>
+      <filter id="crayon-brush"><feTurbulence type="fractalNoise" baseFrequency="0.04 0.18" numOctaves="3" result="noise"/><feDisplacementMap in="SourceGraphic" in2="noise" scale="7" xChannelSelector="R" yChannelSelector="G"/></filter>
+      <filter id="subtle-roughen"><feTurbulence type="fractalNoise" baseFrequency="0.025" numOctaves="2" result="noise"/><feDisplacementMap in="SourceGraphic" in2="noise" scale="1.2"/></filter>
+    </defs>
+  </svg>
+
+  <!-- Toast -->
+  <div id="toast" class="fixed bottom-6 right-6 z-[100] hidden transition-all duration-200 translate-y-3 opacity-0">
+    <div class="sketch-card-flat bg-plum text-paper-50 px-5 py-3 flex items-center gap-3 shadow-lg">
+      <span class="w-6 h-6 rounded-full bg-sage text-plum flex items-center justify-center font-bold text-xs shrink-0">✓</span>
+      <span id="toast-msg" class="text-sm font-semibold">Saved!</span>
+    </div>
+  </div>
+
+  <!-- NAV -->
+  <header class="sticky top-0 z-50 bg-paper-100/95 backdrop-blur-sm border-b-2 border-plum/15">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 h-20 flex items-center justify-between gap-4">
+      <a href="#" class="flex items-center gap-2.5 group">
+        <span class="font-display font-bold text-2xl sm:text-[26px] tracking-tight text-plum uppercase">O<span class="wordmark-underline">R</span>DERBOT</span>
+      </a>
+      <nav class="hidden md:flex items-center gap-7 text-sm font-semibold text-plum-soft">
+        <a href="#how-it-works" class="hover:text-plum transition-colors">How It Works</a>
+        <a href="#features" class="hover:text-plum transition-colors">Features</a>
+        <a href="#compare" class="hover:text-plum transition-colors">Compare</a>
+        <a href="#pricing" class="hover:text-plum transition-colors">Pricing</a>
+      </nav>
+      <div class="flex items-center gap-3">
+        <a href="/order/burgerbot?table=5" class="hidden sm:inline-flex items-center gap-1.5 text-sm font-bold text-plum hover:text-coral-deep transition-colors px-2 py-1.5">Try Live Demo</a>
+        <a href="#contact" class="sketch-btn-primary px-5 py-2.5 text-sm font-bold">Get Started</a>
+      </div>
+    </div>
+  </header>
+
+  <!-- HERO -->
+  <section class="relative pt-10 pb-16 sm:pt-14 sm:pb-24 overflow-hidden">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6">
+      <div class="grid lg:grid-cols-12 gap-12 lg:gap-6 items-center">
+        <div class="lg:col-span-5 text-center lg:text-left">
+          <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-mustard-light border-2 border-plum text-plum text-xs font-bold mb-6">
+            <span class="w-2 h-2 rounded-full bg-coral"></span>
+            Built for halal restaurants · 0% commission
+          </div>
+          <h1 class="font-display font-bold text-4xl sm:text-5xl lg:text-[54px] text-plum leading-[1.06] tracking-tight mb-5">Turn Your Menu Into a QR Ordering System</h1>
+          <p class="text-base sm:text-lg text-plum-muted leading-relaxed mb-8 max-w-md mx-auto lg:mx-0">Let guests scan a table QR, browse warm photo menus, add spice or halal prep notes, and send tickets straight to your kitchen. Fast, friendly, and <strong class="text-plum">no app download required.</strong></p>
+          <div class="flex flex-col sm:flex-row items-center justify-center lg:justify-start gap-3.5">
+            <a href="#contact" class="w-full sm:w-auto sketch-btn-primary px-8 py-3.5 text-base font-bold text-center">Get started</a>
+            <a href="/order/burgerbot?table=5" class="w-full sm:w-auto sketch-btn-outline px-7 py-3.5 text-base font-bold inline-flex items-center justify-center gap-2">
+              <svg class="w-4 h-4 text-coral" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+              Try Live Demo
+            </a>
+          </div>
+          <p class="mt-4 text-xs font-semibold text-plum-light">100% Zabiha Halal ready · Live in 48 hours · Cancel anytime</p>
+        </div>
+
+        <!-- Phone Mockups -->
+        <div class="lg:col-span-7 flex flex-col sm:flex-row items-center justify-center gap-6 sm:gap-5 relative">
+          <svg class="hidden lg:block absolute -top-6 left-6 w-8 h-8 text-mustard" viewBox="0 0 32 32" fill="currentColor" aria-hidden="true"><path d="M16 2L19.2 12.8L30 16L19.2 19.2L16 30L12.8 19.2L2 16L12.8 12.8L16 2Z"/></svg>
+          <svg class="hidden lg:block absolute -bottom-4 right-4 w-7 h-7 text-coral" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M16 4v24M4 16h24M8 8l16 16M24 8L8 24"/></svg>
+
+          <!-- Phone 1: Customer -->
+          <div class="bob-left sketch-phone-clean w-[272px] sm:w-[280px] p-3.5 flex flex-col relative">
+            <div class="flex items-center justify-between px-2 pt-0.5 pb-2 text-[10px] font-bold text-plum">
+              <span>12:48</span><div class="w-16 h-4 bg-plum rounded-full"></div>
+              <div class="flex items-center gap-1"><svg class="w-3 h-3" fill="currentColor" viewBox="0 0 24 24"><path d="M2 18h3v3H2v-3zm5-4h3v7H7v-7zm5-5h3v12h-3V9zm5-4h3v16h-3V5z"/></svg><div class="w-4 h-2.5 border-[1.5px] border-plum rounded-[3px] p-[1px]"><div class="w-2.5 h-full bg-plum rounded-[1px]"></div></div></div>
+            </div>
+            <div class="flex items-center justify-between px-1 mb-2">
+              <div class="flex items-center gap-1.5">
+                <span class="font-display font-bold text-base text-plum">Saffron Grill</span>
+                <span class="text-[9px] font-bold px-1.5 py-0.5 rounded-full bg-sage-light border border-plum text-plum">HALAL</span>
+              </div>
+              <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-paper-100 border border-plum/60 text-plum">Table 07</span>
+            </div>
+            <div class="relative rounded-2xl overflow-hidden py-1 mb-2.5">
+              <svg viewBox="0 0 260 155" class="w-full h-auto" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <g filter="url(#crayon-brush)" opacity="0.88"><path d="M18 28 C60 16, 180 18, 240 30 L244 120 C190 132, 65 130, 14 118 Z" fill="#8CC9EB"/><path d="M26 42 C90 36, 195 38, 232 46 L230 105 C170 112, 70 112, 24 102 Z" fill="#A8D5EE"/></g>
+                <path d="M46 44c0-5 5-8 10-7 2-5 9-6 13-2 4-1 8 2 8 6 3 0 5 2 5 5H42c0-2 2-2 4-2z" fill="#FFFDF9" opacity="0.9"/>
+                <path d="M186 38c0-4 4-6 8-5 2-4 7-4 10-1 3 0 6 2 6 5H182c0-1 2 1 4 1z" fill="#FFFDF9" opacity="0.85"/>
+                <path d="M20 128 C70 118, 190 120, 242 128 C210 142, 60 142, 20 128 Z" fill="#B5C99A" opacity="0.7"/>
+                <ellipse cx="118" cy="116" rx="56" ry="17" fill="#FFFDF9" stroke="#31212B" stroke-width="2.5"/>
+                <ellipse cx="118" cy="113" rx="44" ry="11" fill="#F2D07E" stroke="#31212B" stroke-width="1.5"/>
+                <circle cx="105" cy="112" r="1.5" fill="#E6755D"/><circle cx="118" cy="115" r="1.5" fill="#E6755D"/><circle cx="132" cy="110" r="1.5" fill="#E6755D"/>
+                <line x1="78" y1="98" x2="152" y2="108" stroke="#31212B" stroke-width="2" stroke-linecap="round"/>
+                <rect x="92" y="96" width="16" height="8" rx="4" transform="rotate(8 92 96)" fill="#E6755D" stroke="#31212B" stroke-width="1.8"/>
+                <rect x="110" y="99" width="16" height="8" rx="4" transform="rotate(8 110 99)" fill="#C95E47" stroke="#31212B" stroke-width="1.8"/>
+                <rect x="128" y="102" width="14" height="8" rx="4" transform="rotate(8 128 102)" fill="#E6755D" stroke="#31212B" stroke-width="1.8"/>
+                <path d="M104 86c-3-5 3-9 0-14" stroke="#31212B" stroke-width="1.8" stroke-linecap="round"/>
+                <path d="M122 84c-3-5 3-9 0-14" stroke="#31212B" stroke-width="1.8" stroke-linecap="round"/>
+                <rect x="184" y="96" width="24" height="24" rx="5" fill="#FFFDF9" stroke="#31212B" stroke-width="2.2"/>
+                <path d="M208 102h4a4 4 0 010 8h-4" stroke="#31212B" stroke-width="2" fill="none"/>
+                <path d="M186 102h20" stroke="#E6755D" stroke-width="2"/>
+                <path d="M196 90c-2-3 2-5 0-8" stroke="#31212B" stroke-width="1.5" stroke-linecap="round"/>
+                <path d="M40 122 L54 96 L68 122 Z" fill="#F2D07E" stroke="#31212B" stroke-width="2" stroke-linejoin="round"/>
+                <circle cx="52" cy="112" r="1.2" fill="#31212B"/><circle cx="57" cy="116" r="1.2" fill="#31212B"/>
+                <circle cx="34" cy="128" r="3" fill="#E6755D"/><circle cx="222" cy="126" r="3" fill="#F2D07E"/>
+                <path d="M222 126v8M34 128v6" stroke="#31212B" stroke-width="1.5" stroke-linecap="round"/>
+              </svg>
+            </div>
+            <div class="grid grid-cols-3 gap-1.5 mb-2.5 text-center text-[10px] font-bold">
+              <div class="py-1.5 rounded-xl bg-plum text-paper-50 border border-plum">Dine-In</div>
+              <div class="py-1.5 rounded-xl bg-paper-100 text-plum border border-plum/70">Pickup</div>
+              <div class="py-1.5 rounded-xl bg-paper-100 text-plum border border-plum/70">Delivery</div>
+            </div>
+            <div class="space-y-2 mb-2.5">
+              <div class="flex items-center justify-between p-2 rounded-2xl bg-paper-100 border-[1.5px] border-plum">
+                <div class="flex items-center gap-2 min-w-0"><div class="w-8 h-8 rounded-xl bg-mustard-light border border-plum flex items-center justify-center shrink-0 text-sm">🥙</div><div class="min-w-0"><div class="text-[11px] font-bold text-plum truncate">Chicken Shawarma Plate</div><div class="text-[10px] text-plum-muted font-semibold">$14.99 · Garlic sauce</div></div></div>
+                <span class="w-6 h-6 rounded-full bg-coral text-paper-50 border border-plum font-bold text-xs flex items-center justify-center shrink-0">+</span>
+              </div>
+              <div class="flex items-center justify-between p-2 rounded-2xl bg-paper-100 border-[1.5px] border-plum">
+                <div class="flex items-center gap-2 min-w-0"><div class="w-8 h-8 rounded-xl bg-coral-light border border-plum flex items-center justify-center shrink-0 text-sm">☕</div><div class="min-w-0"><div class="text-[11px] font-bold text-plum truncate">Masala Chai</div><div class="text-[10px] text-plum-muted font-semibold">$3.75 · Cardamom</div></div></div>
+                <span class="w-6 h-6 rounded-full bg-coral text-paper-50 border border-plum font-bold text-xs flex items-center justify-center shrink-0">+</span>
+              </div>
+            </div>
+            <div class="w-24 h-1 bg-plum rounded-full mx-auto mt-auto opacity-80"></div>
+          </div>
+
+          <!-- Phone 2: Kitchen -->
+          <div class="bob-right sketch-phone-clean w-[272px] sm:w-[280px] p-3.5 flex flex-col relative">
+            <div class="flex items-center justify-between px-2 pt-0.5 pb-2 text-[10px] font-bold text-plum">
+              <span>12:48</span><div class="w-16 h-4 bg-plum rounded-full"></div>
+              <span class="px-1.5 py-0.5 rounded-full bg-sage-light border border-plum text-[8px] font-extrabold">● LIVE</span>
+            </div>
+            <div class="flex items-center justify-between px-1 mb-3">
+              <div><div class="font-display font-bold text-base text-plum leading-tight">Kitchen Display</div><div class="text-[10px] text-plum-muted font-semibold">3 Active Tickets · Sound On</div></div>
+              <div class="w-8 h-8 rounded-full bg-skycrayon-light border-[1.5px] border-plum flex items-center justify-center text-plum"><svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path d="M18 8A6 6 0 006 8c0 7-3 9-3 9h18s-3-2-3-9M13.73 21a2 2 0 01-3.46 0"/></svg></div>
+            </div>
+            <div id="hero-kitchen-tickets" class="space-y-2.5 flex-1"></div>
+            <div class="w-24 h-1 bg-plum rounded-full mx-auto mt-4 opacity-80"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- STATS -->
+  <section class="max-w-5xl mx-auto px-4 sm:px-6 pb-16 sm:pb-20">
+    <div class="sketch-divider mb-8"></div>
+    <div class="grid grid-cols-2 md:grid-cols-4 gap-6 text-center">
+      <div><div class="font-display font-bold text-4xl sm:text-5xl text-plum">30s</div><div class="text-xs sm:text-sm font-bold text-plum-muted uppercase tracking-wider mt-1">Order Time</div></div>
+      <div><div class="font-display font-bold text-4xl sm:text-5xl text-coral-deep">0%</div><div class="text-xs sm:text-sm font-bold text-plum-muted uppercase tracking-wider mt-1">Commission</div></div>
+      <div><div class="font-display font-bold text-4xl sm:text-5xl text-plum">24/7</div><div class="text-xs sm:text-sm font-bold text-plum-muted uppercase tracking-wider mt-1">Availability</div></div>
+      <div><div class="font-display font-bold text-4xl sm:text-5xl text-sage-deep">$0</div><div class="text-xs sm:text-sm font-bold text-plum-muted uppercase tracking-wider mt-1">App Downloads</div></div>
+    </div>
+    <div class="sketch-divider mt-8"></div>
+  </section>
+
+  <!-- HOW IT WORKS -->
+  <section id="how-it-works" class="py-14 sm:py-20 max-w-6xl mx-auto px-4 sm:px-6">
+    <div class="text-center max-w-xl mx-auto mb-12">
+      <span class="inline-block px-3.5 py-1 rounded-full bg-skycrayon-light border-[1.5px] border-plum text-plum text-xs font-bold uppercase tracking-wider mb-3">Simple 3-Step Flow</span>
+      <h2 class="font-display font-bold text-3xl sm:text-4xl text-plum">How OrderBot Works</h2>
+      <p class="text-plum-muted mt-2.5 text-base">From table seat to sizzling kitchen ticket in three easy steps.</p>
+    </div>
+    <div class="grid md:grid-cols-3 gap-7">
+      <div class="sketch-card p-7 text-center">
+        <div class="w-16 h-16 mx-auto rounded-2xl bg-skycrayon border-2 border-plum flex items-center justify-center mb-5 shadow-[3px_3px_0px_#31212B]"><svg class="w-8 h-8 text-plum" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><path d="M14 14h3v3h-3zM20 14v.01M14 20h3M20 18v2"/></svg></div>
+        <div class="text-xs font-bold uppercase tracking-widest text-plum-light mb-1">Step 01</div>
+        <h3 class="font-display font-bold text-2xl text-plum mb-2">Scan QR</h3>
+        <p class="text-sm text-plum-muted leading-relaxed">Guests point their phone camera at the table QR code. Your visual menu opens instantly in their browser.</p>
+      </div>
+      <div class="sketch-card p-7 text-center">
+        <div class="w-16 h-16 mx-auto rounded-2xl bg-coral-light border-2 border-plum flex items-center justify-center mb-5 shadow-[3px_3px_0px_#31212B]"><svg class="w-8 h-8 text-plum" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2L3 6v14a2 2 0 002 2h14a2 2 0 002-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 01-8 0"/></svg></div>
+        <div class="text-xs font-bold uppercase tracking-widest text-plum-light mb-1">Step 02</div>
+        <h3 class="font-display font-bold text-2xl text-plum mb-2">Order &amp; Pay</h3>
+        <p class="text-sm text-plum-muted leading-relaxed">Diners pick their favorites, add extra garlic sauce or spice preferences, grab drinks, and pay smoothly.</p>
+      </div>
+      <div class="sketch-card p-7 text-center">
+        <div class="w-16 h-16 mx-auto rounded-2xl bg-mustard border-2 border-plum flex items-center justify-center mb-5 shadow-[3px_3px_0px_#31212B]"><svg class="w-8 h-8 text-plum" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 006 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 01-3.46 0"/></svg></div>
+        <div class="text-xs font-bold uppercase tracking-widest text-plum-light mb-1">Step 03</div>
+        <h3 class="font-display font-bold text-2xl text-plum mb-2">Kitchen Gets It</h3>
+        <p class="text-sm text-plum-muted leading-relaxed">Tickets ring in right away on your Kitchen Display with table numbers, timers, and clear prep notes.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- FEATURES -->
+  <section id="features" class="py-16 sm:py-20 bg-paper-200/55 border-y-2 border-plum/15">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6">
+      <div class="text-center max-w-xl mx-auto mb-12">
+        <span class="inline-block px-3.5 py-1 rounded-full bg-paper-50 border-[1.5px] border-plum text-plum text-xs font-bold uppercase tracking-wider mb-3">Thoughtfully Crafted</span>
+        <h2 class="font-display font-bold text-3xl sm:text-4xl text-plum">8 Features Every Busy Kitchen Loves</h2>
+      </div>
+      <div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-5">
+        <div class="sketch-card p-5"><div class="w-11 h-11 rounded-xl bg-skycrayon-light border-[1.5px] border-plum flex items-center justify-center mb-3.5 text-plum"><svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg></div><h3 class="font-display font-bold text-lg text-plum mb-1">Visual Menu</h3><p class="text-sm text-plum-muted leading-relaxed">Appetizing photo cards with halal badges, spice icons, and instant sold-out switches.</p></div>
+        <div class="sketch-card p-5"><div class="w-11 h-11 rounded-xl bg-coral-light border-[1.5px] border-plum flex items-center justify-center mb-3.5 text-plum"><svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6"/></svg></div><h3 class="font-display font-bold text-lg text-plum mb-1">Smart Upselling</h3><p class="text-sm text-plum-muted leading-relaxed">Gently suggest garlic naan, mango lassi, or masala chai right before checkout.</p></div>
+        <div class="sketch-card p-5"><div class="w-11 h-11 rounded-xl bg-mustard-light border-[1.5px] border-plum flex items-center justify-center mb-3.5 text-plum"><svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg></div><h3 class="font-display font-bold text-lg text-plum mb-1">Special Instructions</h3><p class="text-sm text-plum-muted leading-relaxed">Allergies, no onions, or mild spice notes go straight onto the kitchen ticket clearly.</p></div>
+        <div class="sketch-card p-5"><div class="w-11 h-11 rounded-xl bg-sage-light border-[1.5px] border-plum flex items-center justify-center mb-3.5 text-plum"><svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z"/></svg></div><h3 class="font-display font-bold text-lg text-plum mb-1">Owner Dashboard</h3><p class="text-sm text-plum-muted leading-relaxed">See daily sales, popular dishes, and update prices from your own phone anytime.</p></div>
+        <div class="sketch-card p-5"><div class="w-11 h-11 rounded-xl bg-mustard-light border-[1.5px] border-plum flex items-center justify-center mb-3.5 text-plum"><svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path d="M11.049 2.927c.3-.921 1.603-.921 1.902 0l1.519 4.674a1 1 0 00.95.69h4.915c.969 0 1.371 1.24.588 1.81l-3.976 2.888a1 1 0 00-.363 1.118l1.518 4.674c.3.922-.755 1.688-1.538 1.118l-3.976-2.888a1 1 0 00-1.176 0l-3.976 2.888c-.783.57-1.838-.197-1.538-1.118l1.518-4.674a1 1 0 00-.363-1.118l-3.976-2.888c-.784-.57-.38-1.81.588-1.81h4.914a1 1 0 00.951-.69l1.519-4.674z"/></svg></div><h3 class="font-display font-bold text-lg text-plum mb-1">Review Collection</h3><p class="text-sm text-plum-muted leading-relaxed">Prompt happy guests to leave 5-star Google reviews right after their meal.</p></div>
+        <div class="sketch-card p-5"><div class="w-11 h-11 rounded-xl bg-sage-light border-[1.5px] border-plum flex items-center justify-center mb-3.5 text-plum"><svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/></svg></div><h3 class="font-display font-bold text-lg text-plum mb-1">Printable QR Codes</h3><p class="text-sm text-plum-muted leading-relaxed">Ready-to-print table tents and stickers automatically numbered for every table.</p></div>
+        <div class="sketch-card p-5"><div class="w-11 h-11 rounded-xl bg-skycrayon-light border-[1.5px] border-plum flex items-center justify-center mb-3.5 text-plum"><svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path d="M17 8h2a2 2 0 012 2v6a2 2 0 01-2 2h-2v4l-4-4H9a1.994 1.994 0 01-1.414-.586m0 0L11 14h4a2 2 0 002-2V6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2v4l.586-.586z"/></svg></div><h3 class="font-display font-bold text-lg text-plum mb-1">Human Handoff</h3><p class="text-sm text-plum-muted leading-relaxed">One-tap "Call Server" or "Ask for Bill" so hospitality always feels personal.</p></div>
+        <div class="sketch-card p-5"><div class="w-11 h-11 rounded-xl bg-coral-light border-[1.5px] border-plum flex items-center justify-center mb-3.5 text-plum"><svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6 6 0 10-12 0v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"/></svg></div><h3 class="font-display font-bold text-lg text-plum mb-1">Real-Time Kitchen Alerts</h3><p class="text-sm text-plum-muted leading-relaxed">Audible chimes and color-coded timers on any tablet, iPad, or laptop browser.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- COMPARISON -->
+  <section id="compare" class="py-16 sm:py-20 max-w-5xl mx-auto px-4 sm:px-6">
+    <div class="text-center max-w-xl mx-auto mb-10">
+      <span class="inline-block px-3.5 py-1 rounded-full bg-mustard-light border-[1.5px] border-plum text-plum text-xs font-bold uppercase tracking-wider mb-3">Honest Comparison</span>
+      <h2 class="font-display font-bold text-3xl sm:text-4xl text-plum">OrderBot vs. The Old Way</h2>
+    </div>
+    <div class="sketch-card-flat shadow-[6px_7px_0px_#31212B] overflow-hidden">
+      <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse min-w-[600px]">
+          <thead><tr class="border-b-2 border-plum"><th class="py-4 px-6 text-xs font-bold uppercase tracking-wider text-plum-muted">Feature</th><th class="py-4 px-6 text-center bg-skycrayon-light border-x-2 border-plum"><div class="font-display font-bold text-xl text-plum">OrderBot</div><div class="text-[11px] font-bold text-plum-soft">Best for your margin</div></th><th class="py-4 px-6 text-center text-sm font-bold text-plum-soft">UberEats</th><th class="py-4 px-6 text-center text-sm font-bold text-plum-soft">Paper Menu + Waiter</th></tr></thead>
+          <tbody class="divide-y-2 divide-dashed divide-plum/20 text-sm">
+            <tr><td class="py-4 px-6 font-bold text-plum">Commission Fees</td><td class="py-4 px-6 text-center bg-skycrayon-light/55 border-x-2 border-plum font-bold text-plum">✓ 0% Forever</td><td class="py-4 px-6 text-center font-semibold text-coral-deep">✕ 15% – 30%</td><td class="py-4 px-6 text-center text-plum-muted">0% (Higher labor)</td></tr>
+            <tr><td class="py-4 px-6 font-bold text-plum">Average Order Time</td><td class="py-4 px-6 text-center bg-skycrayon-light/55 border-x-2 border-plum font-bold text-plum">✓ ~30 seconds</td><td class="py-4 px-6 text-center text-plum-muted">2 – 4 mins</td><td class="py-4 px-6 text-center text-plum-muted">8 – 15 mins</td></tr>
+            <tr><td class="py-4 px-6 font-bold text-plum">Menu Updates</td><td class="py-4 px-6 text-center bg-skycrayon-light/55 border-x-2 border-plum font-bold text-plum">✓ Instant &amp; Free</td><td class="py-4 px-6 text-center text-plum-muted">Approval delays</td><td class="py-4 px-6 text-center font-semibold text-coral-deep">✕ Reprint $$$</td></tr>
+            <tr><td class="py-4 px-6 font-bold text-plum">Customer Data Ownership</td><td class="py-4 px-6 text-center bg-skycrayon-light/55 border-x-2 border-plum font-bold text-plum">✓ 100% Yours</td><td class="py-4 px-6 text-center font-semibold text-coral-deep">✕ Locked away</td><td class="py-4 px-6 text-center text-plum-muted">None collected</td></tr>
+            <tr><td class="py-4 px-6 font-bold text-plum">Smart Upselling</td><td class="py-4 px-6 text-center bg-skycrayon-light/55 border-x-2 border-plum font-bold text-plum">✓ Automated</td><td class="py-4 px-6 text-center text-plum-muted">Basic</td><td class="py-4 px-6 text-center text-plum-muted">Missed during rush</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- PRICING -->
+  <section id="pricing" class="py-16 sm:py-20 max-w-5xl mx-auto px-4 sm:px-6">
+    <div class="text-center max-w-xl mx-auto mb-12">
+      <span class="inline-block px-3.5 py-1 rounded-full bg-sage-light border-[1.5px] border-plum text-plum text-xs font-bold uppercase tracking-wider mb-3">Flat Monthly Pricing</span>
+      <h2 class="font-display font-bold text-3xl sm:text-4xl text-plum">Simple Plans. Zero Commission.</h2>
+      <p class="text-plum-muted mt-2 text-base">Keep every dollar you earn from your food. Cancel anytime.</p>
+    </div>
+    <div class="grid md:grid-cols-2 gap-8 items-stretch">
+      <div class="sketch-card p-8 flex flex-col justify-between">
+        <div><h3 class="font-display font-bold text-2xl text-plum">Starter</h3><p class="text-sm text-plum-muted mt-1">Ideal for cafés, takeout counters, and cozy kitchens.</p><div class="mt-6 flex items-baseline gap-1"><span class="font-display font-bold text-5xl text-plum">$99</span><span class="text-sm font-bold text-plum-muted">/mo</span></div>
+        <ul class="mt-7 space-y-3 text-sm font-semibold text-plum-soft"><li class="flex items-center gap-2.5"><span class="text-sage-deep font-bold">✓</span> Visual QR menu (up to 100 items)</li><li class="flex items-center gap-2.5"><span class="text-sage-deep font-bold">✓</span> Real-time kitchen display</li><li class="flex items-center gap-2.5"><span class="text-sage-deep font-bold">✓</span> Special instructions &amp; spice levels</li><li class="flex items-center gap-2.5"><span class="text-sage-deep font-bold">✓</span> Printable QR table stickers</li><li class="flex items-center gap-2.5"><span class="text-sage-deep font-bold">✓</span> 0% commission forever</li></ul></div>
+        <button onclick="choosePlan('Starter ($99/mo)')" class="mt-8 w-full sketch-btn-outline py-3.5 font-bold text-sm">Choose Plan</button>
+      </div>
+      <div class="sketch-card bg-skycrayon-light/45 p-8 flex flex-col justify-between relative">
+        <div class="absolute -top-4 right-6 px-4 py-1 rounded-full bg-coral text-paper-50 border-2 border-plum text-xs font-bold uppercase tracking-wider rotate-2 shadow-[2px_2px_0px_#31212B]">Most Popular</div>
+        <div><h3 class="font-display font-bold text-2xl text-plum">Pro</h3><p class="text-sm text-plum-muted mt-1">Complete dining-room system for busy halal restaurants.</p><div class="mt-6 flex items-baseline gap-1"><span class="font-display font-bold text-5xl text-plum">$149</span><span class="text-sm font-bold text-plum-muted">/mo</span></div>
+        <ul class="mt-7 space-y-3 text-sm font-semibold text-plum"><li class="flex items-center gap-2.5"><span class="text-coral-deep font-bold">✓</span> Everything in Starter, plus:</li><li class="flex items-center gap-2.5"><span class="text-coral-deep font-bold">✓</span> Unlimited menu items &amp; tables</li><li class="flex items-center gap-2.5"><span class="text-coral-deep font-bold">✓</span> Smart upselling &amp; drink combos</li><li class="flex items-center gap-2.5"><span class="text-coral-deep font-bold">✓</span> Automated Google review prompts</li><li class="flex items-center gap-2.5"><span class="text-coral-deep font-bold">✓</span> Human handoff ("Call Server")</li></ul></div>
+        <button onclick="choosePlan('Pro ($149/mo)')" class="mt-8 w-full sketch-btn-primary py-3.5 font-bold text-sm">Choose Plan</button>
+      </div>
+    </div>
+    <div class="mt-8 sketch-card-flat bg-mustard-light/70 p-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-center sm:text-left">
+      <div><div class="font-display font-bold text-xl text-plum">$199 One-Time Setup Fee</div><p class="text-sm text-plum-muted mt-0.5">We digitize your full menu, format food photos, generate printable QR table tents, and train your staff.</p></div>
+      <span class="px-4 py-1.5 rounded-full bg-paper-50 border-[1.5px] border-plum text-xs font-bold text-plum shrink-0">Live in 48 hrs</span>
+    </div>
+  </section>
+
+  <!-- DEMO CTA -->
+  <section class="py-12 max-w-5xl mx-auto px-4 sm:px-6">
+    <div class="sketch-card bg-skycrayon-light/60 p-8 sm:p-12 text-center relative overflow-hidden">
+      <div class="max-w-lg mx-auto relative z-10">
+        <div class="text-3xl mb-3" aria-hidden="true">🍢 ☕ 🥟</div>
+        <h2 class="font-display font-bold text-3xl sm:text-4xl text-plum mb-3">See It In Action Right Now</h2>
+        <p class="text-plum-soft text-sm sm:text-base mb-7">Place a pretend order from our halal menu, add spice notes, and flip straight to the Kitchen Display to mark your ticket ready.</p>
+        <a href="/order/burgerbot?table=5" class="sketch-btn-primary px-9 py-4 text-base font-bold inline-flex items-center gap-2">
+          <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+          Try Live Demo
+        </a>
+      </div>
+    </div>
+  </section>
+
+  <!-- CONTACT -->
+  <section id="contact" class="py-16 sm:py-20 max-w-3xl mx-auto px-4 sm:px-6">
+    <div class="sketch-card p-7 sm:p-10">
+      <div class="text-center mb-8">
+        <span class="inline-block px-3.5 py-1 rounded-full bg-coral-light border-[1.5px] border-plum text-plum text-xs font-bold uppercase tracking-wider mb-3">Get Started</span>
+        <h2 class="font-display font-bold text-3xl sm:text-4xl text-plum">Bring OrderBot to Your Restaurant</h2>
+        <p class="text-plum-muted text-sm sm:text-base mt-2">Drop your details below and we'll build a free preview of your menu.</p>
+      </div>
+      <form id="lead-form" class="grid sm:grid-cols-2 gap-4">
+        <div><label class="block text-xs font-bold uppercase tracking-wider text-plum mb-1.5" for="lead-name">Name *</label><input required id="lead-name" type="text" placeholder="Tariq Ahmed" class="sketch-input w-full px-4 py-3 text-sm font-medium"/></div>
+        <div><label class="block text-xs font-bold uppercase tracking-wider text-plum mb-1.5" for="lead-restaurant">Restaurant *</label><input required id="lead-restaurant" type="text" placeholder="Saffron Grill" class="sketch-input w-full px-4 py-3 text-sm font-medium"/></div>
+        <div><label class="block text-xs font-bold uppercase tracking-wider text-plum mb-1.5" for="lead-phone">Phone *</label><input required id="lead-phone" type="tel" placeholder="(403) 555-0199" class="sketch-input w-full px-4 py-3 text-sm font-medium"/></div>
+        <div><label class="block text-xs font-bold uppercase tracking-wider text-plum mb-1.5" for="lead-email">Email</label><input id="lead-email" type="email" placeholder="owner@saffrongrill.com" class="sketch-input w-full px-4 py-3 text-sm font-medium"/></div>
+        <div class="sm:col-span-2"><label class="block text-xs font-bold uppercase tracking-wider text-plum mb-1.5" for="lead-address">Address</label><input id="lead-address" type="text" placeholder="Street address, City, Province/State" class="sketch-input w-full px-4 py-3 text-sm font-medium"/></div>
+        <div><label class="block text-xs font-bold uppercase tracking-wider text-plum mb-1.5" for="lead-plan">Plan</label><select id="lead-plan" class="sketch-input w-full px-4 py-3 text-sm font-semibold"><option value="Pro ($149/mo)">Pro ($149/mo) — Most Popular</option><option value="Starter ($99/mo)">Starter ($99/mo)</option></select></div>
+        <div><label class="block text-xs font-bold uppercase tracking-wider text-plum mb-1.5" for="lead-tables">Tables</label><input id="lead-tables" type="number" min="1" value="12" class="sketch-input w-full px-4 py-3 text-sm font-medium"/></div>
+        <div class="sm:col-span-2 pt-3"><button type="submit" class="w-full sketch-btn-primary py-4 text-base font-bold">Request My Free Menu Preview</button></div>
+      </form>
+      <div id="lead-confirmation" class="hidden mt-6 p-5 rounded-2xl bg-sage-light border-2 border-plum text-center">
+        <div class="font-display font-bold text-xl text-plum mb-1">We got your request!</div>
+        <p class="text-sm text-plum-soft mb-3">We'll contact you within 24 hours to get started.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- FOOTER -->
+  <footer class="border-t-2 border-plum/15 bg-paper-200/60 py-10">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 flex flex-col sm:flex-row items-center justify-between gap-4">
+      <div class="text-center sm:text-left"><div class="font-display font-bold text-xl text-plum uppercase">O<span class="wordmark-underline">R</span>DERBOT</div><p class="text-sm font-bold text-plum-soft mt-1">Built for halal restaurants</p></div>
+      <div class="flex flex-wrap items-center justify-center gap-5 text-sm font-semibold text-plum-muted">
+        <a href="#how-it-works" class="hover:text-plum">How It Works</a>
+        <a href="#features" class="hover:text-plum">Features</a>
+        <a href="#compare" class="hover:text-plum">Compare</a>
+        <a href="#pricing" class="hover:text-plum">Pricing</a>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      document.getElementById('toast-msg').textContent = msg;
+      el.classList.remove('hidden', 'translate-y-3', 'opacity-0');
+      setTimeout(() => { el.classList.add('translate-y-3', 'opacity-0'); setTimeout(() => el.classList.add('hidden'), 220); }, 2800);
+    }
+
+    let kitchenTickets = [
+      { id: 104, table: 'Table 07', items: '2x Lamb Seekh Wrap, 1x Mango Lassi', note: 'Medium spice, less ice', status: 'Preparing' },
+      { id: 103, table: 'Pickup', items: '1x Chicken Biryani, 1x Garlic Naan', note: 'Separate raita please', status: 'Ready' },
+      { id: 105, table: 'Table 12', items: '3x Masala Chai, 2x Samosa', note: '', status: 'Just In' }
+    ];
+
+    function renderHeroKitchen() {
+      const container = document.getElementById('hero-kitchen-tickets');
+      container.innerHTML = kitchenTickets.slice(0, 3).map(t => {
+        const isReady = t.status === 'Ready';
+        const isNew = t.status === 'Just In';
+        const badgeClass = isReady ? 'bg-sage-light text-plum border-plum' : isNew ? 'bg-skycrayon-light text-plum border-plum' : 'bg-mustard text-plum border-plum';
+        return `<div class="p-2.5 rounded-2xl ${isReady ? 'bg-paper-100/80' : 'bg-paper-100'} border-[1.5px] border-plum">
+          <div class="flex items-center justify-between mb-1"><span class="font-display font-bold text-xs text-plum">#${t.id} · ${t.table}</span><span class="text-[8px] font-extrabold uppercase px-1.5 py-0.5 rounded-full border ${badgeClass}">${t.status}</span></div>
+          <div class="text-[10px] text-plum-soft leading-snug">${t.items}</div>
+          ${t.note ? `<div class="text-[9px] text-coral-deep font-semibold mt-1">Note: ${t.note}</div>` : ''}
+          <div class="mt-2 flex justify-end"><button onclick="toggleTicket(${t.id})" class="text-[9px] font-bold px-2.5 py-1 rounded-full border border-plum ${isReady ? 'bg-paper-50 text-plum' : 'bg-plum text-paper-50'}">${isReady ? 'Reopen' : 'Mark Ready ✓'}</button></div>
+        </div>`;
+      }).join('');
+    }
+
+    function toggleTicket(id) {
+      const t = kitchenTickets.find(x => x.id === id);
+      if (t) { t.status = t.status === 'Ready' ? 'Preparing' : 'Ready'; renderHeroKitchen(); showToast(`Ticket #${id} marked ${t.status}`); }
+    }
+
+    function choosePlan(planName) {
+      document.getElementById('lead-plan').value = planName;
+      document.getElementById('contact').scrollIntoView({ behavior: 'smooth' });
+      showToast(`Selected ${planName}`);
+    }
+
+    document.getElementById('lead-form').addEventListener('submit', function(e) {
+      e.preventDefault();
+      const data = {
+        name: document.getElementById('lead-name').value.trim(),
+        restaurant: document.getElementById('lead-restaurant').value.trim(),
+        phone: document.getElementById('lead-phone').value.trim(),
+        email: document.getElementById('lead-email').value.trim(),
+        address: document.getElementById('lead-address').value.trim(),
+        plan: document.getElementById('lead-plan').value,
+        tables: document.getElementById('lead-tables').value
+      };
+      fetch('/api/leads', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) })
+        .then(() => { document.getElementById('lead-confirmation').classList.remove('hidden'); this.reset(); showToast('Request submitted!'); })
+        .catch(() => { document.getElementById('lead-confirmation').classList.remove('hidden'); showToast('Request submitted!'); });
+    });
+
+    renderHeroKitchen();
+  </script>
+</body>
+</html>

@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>OrderBot — Order</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    :root { --paper: #F6F2EE; --paper-card: #FFFDF9; --ink: #31212B; --plum: #31212B; --plum-soft: #4B3643; --plum-muted: #6D5764; --plum-light: #9A8692; --sky: #8CC9EB; --sky-light: #C9E5F4; --coral: #E6755D; --coral-light: #F9D7CE; --sage: #B5C99A; --sage-light: #E3ECDA; --mustard: #F2D07E; --mustard-light: #FBF0CC; }
+    body { font-family: 'DM Sans', system-ui, sans-serif; background: var(--paper); display: flex; flex-direction: column; align-items: center; min-height: 100vh; color: var(--ink); }
+
+    .header { width: 100%; max-width: 500px; background: var(--paper-card); padding: 14px 16px; display: flex; align-items: center; gap: 12px; position: sticky; top: 0; z-index: 10; border-bottom: 2px solid var(--ink); }
+    .header .avatar { width: 44px; height: 44px; border-radius: 16px 18px 16px 14px / 14px 16px 18px 16px; background: var(--coral-light); border: 2px solid var(--ink); display: flex; align-items: center; justify-content: center; font-size: 22px; flex-shrink: 0; }
+    .header .info h3 { font-family: 'Fredoka', sans-serif; font-size: 18px; font-weight: 600; color: var(--ink); }
+    .header .info p { font-size: 12px; color: var(--plum-muted); font-weight: 600; }
+    .header .table-badge { margin-left: auto; font-size: 10px; font-weight: 700; padding: 4px 10px; border-radius: 20px; background: var(--sage-light); border: 1.5px solid var(--ink); color: var(--ink); }
+
+    .chat-container { width: 100%; max-width: 500px; flex: 1; overflow-y: auto; padding: 16px; display: flex; flex-direction: column; gap: 6px; background: var(--paper); min-height: 0; }
+
+    .message { max-width: 85%; padding: 10px 14px; font-size: 14.2px; line-height: 1.5; word-wrap: break-word; white-space: pre-wrap; animation: fadeIn 0.25s ease; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+    .message.bot { background: var(--paper-card); border: 2px solid var(--ink); border-radius: 4px 18px 18px 18px / 4px 18px 18px 18px; box-shadow: 3px 3px 0px rgba(49,33,43,0.12); align-self: flex-start; color: var(--ink); }
+    .message.user { background: var(--sky-light); border: 2px solid var(--ink); border-radius: 18px 4px 18px 18px / 18px 4px 18px 18px; box-shadow: 3px 3px 0px rgba(49,33,43,0.12); align-self: flex-end; color: var(--ink); }
+    .message .time { font-size: 10px; color: var(--plum-light); text-align: right; margin-top: 4px; font-weight: 600; }
+    .message a { color: var(--coral); font-weight: 600; }
+
+    .input-area { width: 100%; max-width: 500px; background: var(--paper-card); padding: 10px 12px; display: flex; gap: 8px; position: sticky; bottom: 0; border-top: 2px solid var(--ink); }
+    .input-area input { flex: 1; background: var(--paper); border: 2px solid var(--ink); border-radius: 14px; padding: 10px 16px; color: var(--ink); font-size: 15px; font-family: 'DM Sans', sans-serif; font-weight: 500; outline: none; transition: box-shadow 0.15s; }
+    .input-area input:focus { box-shadow: 3px 3px 0px var(--sky); background: var(--paper-card); }
+    .input-area input::placeholder { color: var(--plum-light); }
+    .input-area button { background: var(--ink); border: 2px solid var(--ink); border-radius: 50%; width: 44px; height: 44px; cursor: pointer; display: flex; align-items: center; justify-content: center; flex-shrink: 0; box-shadow: 0 3px 0 rgba(49,33,43,0.25); transition: transform 0.12s, box-shadow 0.12s; }
+    .input-area button:hover { transform: translateY(-2px); box-shadow: 0 5px 0 rgba(49,33,43,0.2); }
+    .input-area button:active { transform: translateY(1px); box-shadow: 0 1px 0 rgba(49,33,43,0.2); }
+    .input-area button svg { fill: #FFFDF9; width: 20px; height: 20px; }
+
+    .quick-replies { width: 100%; max-width: 500px; display: flex; gap: 6px; padding: 6px 16px 10px; background: var(--paper); flex-wrap: wrap; }
+    .quick-replies button { background: var(--paper-card); color: var(--ink); border: 2px solid var(--ink); border-radius: 9999px; padding: 7px 16px; font-size: 13px; font-family: 'DM Sans', sans-serif; font-weight: 700; cursor: pointer; box-shadow: 2px 2px 0px rgba(49,33,43,0.12); transition: transform 0.12s, box-shadow 0.12s, background 0.12s; }
+    .quick-replies button:hover { background: var(--sky-light); transform: translate(-1px, -1px); box-shadow: 3px 3px 0px rgba(49,33,43,0.15); }
+
+    .typing { align-self: flex-start; padding: 12px 18px; background: var(--paper-card); border: 2px solid var(--ink); border-radius: 4px 18px 18px 18px; box-shadow: 3px 3px 0px rgba(49,33,43,0.12); display: none; }
+    .typing span { display: inline-block; width: 8px; height: 8px; background: var(--plum-light); border-radius: 50%; animation: bounce 1.4s infinite; margin-right: 5px; }
+    .typing span:nth-child(2) { animation-delay: 0.2s; }
+    .typing span:nth-child(3) { animation-delay: 0.4s; margin-right: 0; }
+    @keyframes bounce { 0%,60%,100% { transform: translateY(0); } 30% { transform: translateY(-6px); } }
+
+    .nav-bar { width: 100%; max-width: 500px; background: var(--paper-card); display: flex; border-top: 2px solid var(--ink); }
+    .nav-bar a { flex: 1; text-align: center; padding: 10px; color: var(--plum-muted); text-decoration: none; font-size: 12px; font-weight: 700; transition: color 0.15s; }
+    .nav-bar a.active { color: var(--coral); }
+    .nav-bar a:hover { color: var(--ink); }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <div class="avatar" id="logo">🍔</div>
+    <div class="info">
+      <h3 id="restName">Loading...</h3>
+      <p>AI Assistant · Online</p>
+    </div>
+    <span class="table-badge" id="tableBadge" style="display:none"></span>
+  </div>
+  <div class="chat-container" id="chat">
+    <div class="typing" id="typing"><span></span><span></span><span></span></div>
+  </div>
+  <div class="quick-replies" id="qr"></div>
+  <div class="input-area">
+    <input type="text" id="msgInput" placeholder="Type a message..." autocomplete="off">
+    <button onclick="sendMsg()"><svg viewBox="0 0 24 24"><path d="M1.101 21.757L23.8 12.028 1.101 2.3l.011 7.912 13.239 1.816-13.239 1.818-.011 7.911z"/></svg></button>
+  </div>
+  <div class="nav-bar" id="navbar"></div>
+
+  <script>
+    const pathParts = location.pathname.split('/');
+    const slug = pathParts[2] || pathParts[1] || 'burgerbot';
+    const urlParams = new URLSearchParams(location.search);
+    const tableNum = urlParams.get('table');
+    const PHONE = '+1' + Math.floor(Math.random() * 9000000000 + 1000000000);
+
+    const chat = document.getElementById('chat');
+    const input = document.getElementById('msgInput');
+    const typing = document.getElementById('typing');
+    const qr = document.getElementById('qr');
+
+    if (tableNum) {
+      const badge = document.getElementById('tableBadge');
+      badge.textContent = 'Table ' + tableNum;
+      badge.style.display = '';
+    }
+
+    fetch(`/api/restaurant/${slug}`).then(r => r.json()).then(r => {
+      document.getElementById('restName').textContent = r.name;
+      document.getElementById('logo').textContent = r.logo || '🍔';
+      document.title = `${r.name} — Order`;
+      const tq = tableNum ? '?table=' + tableNum : '';
+      document.getElementById('navbar').innerHTML = `
+        <a href="/order/${slug}${tq}" class="active">Order</a>
+        <a href="/menu/${slug}${tq}">Menu</a>
+        <a href="/kitchen/${slug}">Kitchen</a>
+        <a href="/owner/${slug}">Owner</a>
+      `;
+    }).catch(() => {});
+
+    function time() { return new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }); }
+
+    function addMessage(text, sender) {
+      const div = document.createElement('div');
+      div.className = `message ${sender}`;
+      let formatted = text.replace(/\*(.*?)\*/g, '<b>$1</b>').replace(/_(.*?)_/g, '<i>$1</i>').replace(/(https?:\/\/[^\s]+)/g, '<a href="$1" target="_blank">$1</a>');
+      div.innerHTML = formatted + `<div class="time">${time()}</div>`;
+      chat.insertBefore(div, typing);
+      chat.scrollTop = chat.scrollHeight;
+      updateQuickReplies(text, sender);
+    }
+
+    function updateQuickReplies(text, sender) {
+      qr.innerHTML = '';
+      if (sender !== 'bot') return;
+      const lower = text.toLowerCase();
+      let buttons = [];
+      if (lower.includes('view menu') || lower.includes('track my order')) buttons = ['View menu', 'Track my order', 'Talk to team', 'Browse menu'];
+      else if (lower.includes('pick a category')) buttons = text.match(/\d+\.\s*\S+\s+(\w[\w\s]*)/g)?.map(m => m.replace(/^\d+\.\s*\S+\s+/, '').trim()) || [];
+      else if (lower.includes('how many')) buttons = ['1', '2', '3'];
+      else if (lower.includes('add more') && lower.includes('place order')) buttons = ['Add more', 'Place order'];
+      else if (lower.includes('want') && lower.includes('yes')) buttons = ['Yes', 'No thanks'];
+      else if (lower.includes('special instructions')) buttons = ['No onion', 'Extra cheese', 'None'];
+      else if (lower.includes('delivery') && lower.includes('pickup')) buttons = ['Delivery', 'Pickup'];
+      else if (lower.includes('card') && lower.includes('cash')) buttons = ['Card', 'Cash'];
+      else if (lower.includes('leave us a review') || lower.includes('leave a review')) buttons = ['Menu', 'Talk to team'];
+      buttons.forEach(label => {
+        const btn = document.createElement('button');
+        btn.textContent = label;
+        if (label === 'Browse menu') {
+          btn.onclick = () => { window.location.href = `/menu/${slug}${tableNum ? '?table=' + tableNum : ''}`; };
+        } else {
+          btn.onclick = () => { input.value = label; sendMsg(); };
+        }
+        qr.appendChild(btn);
+      });
+    }
+
+    async function sendMsg() {
+      const text = input.value.trim();
+      if (!text) return;
+      input.value = '';
+      addMessage(text, 'user');
+      typing.style.display = 'block';
+      chat.scrollTop = chat.scrollHeight;
+      try {
+        const res = await fetch(`/api/simulate/${slug}`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ phone: PHONE, message: text, name: 'Demo User' })
+        });
+        const data = await res.json();
+        typing.style.display = 'none';
+        for (const resp of data.responses) {
+          if (resp.type === 'bot') {
+            await new Promise(r => setTimeout(r, 300 + Math.random() * 400));
+            addMessage(resp.text, 'bot');
+          }
+          if (resp.type === 'human_handoff') {
+            addMessage('👤 Connecting you to our team. Type *back* to return to the bot.', 'bot');
+          }
+        }
+      } catch {
+        typing.style.display = 'none';
+        addMessage('⚠️ Connection error. Please try again.', 'bot');
+      }
+    }
+
+    input.addEventListener('keydown', e => { if (e.key === 'Enter') sendMsg(); });
+    setTimeout(() => { input.value = tableNum ? `Table ${tableNum}` : 'hi'; sendMsg(); }, 600);
+  </script>
+</body>
+</html>

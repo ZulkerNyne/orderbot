@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Kitchen Dashboard</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    :root { --paper: #F6F2EE; --paper-card: #FFFDF9; --paper-200: #EDE6DF; --ink: #31212B; --plum-soft: #4B3643; --plum-muted: #6D5764; --plum-light: #9A8692; --sky: #8CC9EB; --sky-light: #C9E5F4; --coral: #E6755D; --coral-light: #F9D7CE; --coral-deep: #CC5B43; --sage: #B5C99A; --sage-light: #E3ECDA; --sage-deep: #7E9760; --mustard: #F2D07E; --mustard-light: #FBF0CC; --mustard-deep: #CFA544; }
+    body { font-family: 'DM Sans', system-ui, sans-serif; background: var(--paper); color: var(--ink); min-height: 100vh; }
+
+    .login-screen { display: flex; align-items: center; justify-content: center; min-height: 100vh; background: var(--paper); }
+    .login-card { background: var(--paper-card); padding: 2.5rem; border: 2px solid var(--ink); border-radius: 22px 26px 24px 20px / 24px 20px 26px 22px; box-shadow: 6px 7px 0px var(--ink); width: 90%; max-width: 400px; text-align: center; }
+    .login-card h1 { font-family: 'Fredoka', sans-serif; font-size: 24px; margin-bottom: 0.5rem; }
+    .login-card input { width: 100%; padding: 12px 16px; background: var(--paper); border: 2px solid var(--ink); border-radius: 14px; color: var(--ink); font-size: 20px; letter-spacing: 8px; text-align: center; outline: none; margin-bottom: 12px; font-family: 'DM Sans', sans-serif; }
+    .login-card input:focus { box-shadow: 3px 3px 0px var(--sky); background: var(--paper-card); }
+    .login-card button { width: 100%; padding: 12px; background: var(--ink); color: var(--paper-card); border: 2px solid var(--ink); border-radius: 9999px; font-size: 15px; font-weight: 700; cursor: pointer; font-family: 'DM Sans', sans-serif; box-shadow: 0 4px 0 rgba(49,33,43,0.25); transition: transform 0.12s, box-shadow 0.12s; }
+    .login-card button:hover { transform: translateY(-2px); box-shadow: 0 6px 0 rgba(49,33,43,0.2); }
+
+    .dashboard { display: none; }
+    .topbar { background: var(--paper-card); padding: 14px 20px; display: flex; align-items: center; justify-content: space-between; border-bottom: 2px solid var(--ink); }
+    .topbar h1 { font-family: 'Fredoka', sans-serif; font-size: 20px; }
+    .topbar .status { display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 700; color: var(--sage-deep); }
+    .topbar .status .dot { width: 8px; height: 8px; background: var(--sage-deep); border-radius: 50%; animation: pulse 2s infinite; }
+    @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: 0.4; } }
+
+    .stats-bar { display: flex; gap: 0; border-bottom: 2px solid var(--ink); background: var(--paper-card); }
+    .stats-bar .stat { flex: 1; text-align: center; padding: 12px; border-right: 2px solid var(--paper-200); }
+    .stats-bar .stat:last-child { border-right: none; }
+    .stats-bar .stat .num { font-family: 'Fredoka', sans-serif; font-size: 1.5rem; font-weight: 700; color: var(--coral); }
+    .stats-bar .stat .lbl { font-size: 11px; font-weight: 700; color: var(--plum-muted); text-transform: uppercase; letter-spacing: 0.5px; }
+
+    .columns { display: grid; grid-template-columns: 1fr 1fr 1fr; min-height: calc(100vh - 130px); background: var(--paper); }
+    .column { padding: 12px; border-right: 2px dashed rgba(49,33,43,0.15); }
+    .column:last-child { border-right: none; }
+    .column h2 { font-family: 'Fredoka', sans-serif; font-size: 15px; color: var(--plum-muted); margin-bottom: 12px; display: flex; align-items: center; gap: 6px; }
+    .column h2 .count { background: var(--sky-light); border: 1.5px solid var(--ink); padding: 2px 8px; border-radius: 10px; font-size: 12px; color: var(--ink); }
+
+    .order-card { background: var(--paper-card); border: 2px solid var(--ink); border-radius: 18px 22px 20px 16px / 20px 16px 22px 18px; padding: 14px; margin-bottom: 10px; box-shadow: 3px 4px 0px rgba(49,33,43,0.1); animation: slideIn 0.3s ease; border-left: 5px solid var(--sky); }
+    @keyframes slideIn { from { opacity: 0; transform: translateX(-10px); } }
+    .order-card.urgent { border-left-color: var(--coral); }
+
+    .order-card .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+    .order-card .id { font-family: 'Fredoka', sans-serif; font-weight: 700; font-size: 14px; }
+    .order-card .time { font-size: 11px; color: var(--plum-light); font-weight: 600; }
+    .order-card .type-badge { font-size: 11px; padding: 2px 10px; border-radius: 9999px; font-weight: 700; border: 1.5px solid var(--ink); }
+    .type-delivery { background: var(--sky-light); color: var(--ink); }
+    .type-pickup { background: var(--mustard-light); color: var(--ink); }
+    .type-dine_in { background: var(--sage-light); color: var(--ink); }
+
+    .order-card .items { font-size: 13px; margin-bottom: 6px; font-weight: 500; }
+    .order-card .items li { list-style: none; padding: 2px 0; }
+    .order-card .special { background: var(--coral-light); color: var(--coral-deep); border: 1.5px solid var(--coral); padding: 4px 10px; border-radius: 10px; font-size: 12px; margin: 6px 0; font-weight: 700; }
+    .order-card .address { font-size: 12px; color: var(--plum-muted); margin-bottom: 6px; font-weight: 500; }
+    .order-card .total { font-family: 'Fredoka', sans-serif; font-weight: 700; color: var(--ink); font-size: 15px; margin-bottom: 8px; }
+    .order-card .actions { display: flex; gap: 6px; }
+    .order-card .actions button { flex: 1; padding: 8px; border: 2px solid var(--ink); border-radius: 9999px; font-weight: 700; cursor: pointer; font-size: 12px; font-family: 'DM Sans', sans-serif; transition: transform 0.1s; }
+    .order-card .actions button:hover { transform: translateY(-1px); }
+    .btn-prepare { background: var(--mustard); color: var(--ink); }
+    .btn-ready { background: var(--ink); color: var(--paper-card); }
+    .btn-out { background: var(--sky); color: var(--ink); }
+    .btn-done { background: var(--sage); color: var(--ink); }
+
+    .team-chat { position: fixed; bottom: 0; right: 0; width: 320px; background: var(--paper-card); border-top-left-radius: 16px; border-left: 2px solid var(--ink); border-top: 2px solid var(--ink); z-index: 20; }
+    .team-chat .chat-header { padding: 10px 14px; border-bottom: 2px dashed rgba(49,33,43,0.2); display: flex; justify-content: space-between; align-items: center; cursor: pointer; }
+    .team-chat .chat-header h3 { font-family: 'Fredoka', sans-serif; font-size: 14px; }
+    .team-chat .chat-body { max-height: 300px; overflow-y: auto; padding: 10px; display: none; }
+    .team-chat .chat-body.open { display: block; }
+    .team-chat .msg { background: var(--paper); padding: 8px 10px; border-radius: 12px; border: 1.5px solid rgba(49,33,43,0.1); margin-bottom: 6px; font-size: 13px; }
+    .team-chat .msg .from { color: var(--coral); font-weight: 700; font-size: 11px; }
+    .team-chat .reply-box { display: none; padding: 8px; border-top: 2px dashed rgba(49,33,43,0.2); }
+    .team-chat .reply-box.open { display: flex; gap: 6px; }
+    .team-chat .reply-box input { flex: 1; padding: 8px 12px; background: var(--paper); border: 2px solid var(--ink); border-radius: 10px; color: var(--ink); font-size: 13px; outline: none; font-family: 'DM Sans', sans-serif; }
+    .team-chat .reply-box input:focus { box-shadow: 2px 2px 0px var(--sky); }
+    .team-chat .reply-box button { background: var(--ink); color: var(--paper-card); border: 2px solid var(--ink); padding: 8px 14px; border-radius: 9999px; cursor: pointer; font-size: 13px; font-weight: 700; font-family: 'DM Sans', sans-serif; }
+
+    .nav-bar { position: fixed; bottom: 0; left: 0; right: 320px; background: var(--paper-card); display: flex; border-top: 2px solid var(--ink); z-index: 10; }
+    .nav-bar a { flex: 1; text-align: center; padding: 10px; color: var(--plum-muted); text-decoration: none; font-size: 12px; font-weight: 700; }
+    .nav-bar a.active { color: var(--coral); }
+
+    .toast { position: fixed; top: 20px; right: 20px; background: var(--paper-card); border: 2px solid var(--ink); color: var(--ink); padding: 12px 20px; border-radius: 16px 20px 18px 14px / 18px 14px 20px 16px; font-weight: 700; font-size: 14px; z-index: 100; display: none; box-shadow: 4px 5px 0px var(--ink); animation: toastIn 0.3s ease; }
+    @keyframes toastIn { from { opacity: 0; transform: translateY(-20px); } }
+    .error { color: var(--coral-deep); font-size: 13px; margin-top: 8px; font-weight: 600; }
+
+    @media (max-width: 768px) {
+      .columns { grid-template-columns: 1fr; }
+      .team-chat { width: 100%; }
+      .nav-bar { right: 0; }
+    }
+  </style>
+</head>
+<body>
+  <div class="login-screen" id="loginScreen">
+    <div class="login-card">
+      <h1>Kitchen Dashboard</h1>
+      <p style="color:var(--plum-muted);margin-bottom:1rem;font-weight:600" id="loginRestName"></p>
+      <input type="password" id="kitchenPin" placeholder="PIN" maxlength="6" onkeydown="if(event.key==='Enter')kitchenLogin()">
+      <button onclick="kitchenLogin()">Enter Kitchen</button>
+      <div class="error" id="loginError"></div>
+    </div>
+  </div>
+
+  <div class="dashboard" id="dashboard">
+    <div class="topbar">
+      <h1 id="dashTitle">Kitchen</h1>
+      <div class="status"><div class="dot"></div>Live</div>
+    </div>
+    <div class="stats-bar">
+      <div class="stat"><div class="num" id="statNew">0</div><div class="lbl">New</div></div>
+      <div class="stat"><div class="num" id="statPrep">0</div><div class="lbl">Preparing</div></div>
+      <div class="stat"><div class="num" id="statReady">0</div><div class="lbl">Ready</div></div>
+      <div class="stat"><div class="num" id="statTotal">0</div><div class="lbl">Total</div></div>
+    </div>
+    <div class="columns">
+      <div class="column"><h2>New <span class="count" id="countNew">0</span></h2><div id="colNew"></div></div>
+      <div class="column"><h2>Preparing <span class="count" id="countPrep">0</span></h2><div id="colPrep"></div></div>
+      <div class="column"><h2>Ready / Out <span class="count" id="countReady">0</span></h2><div id="colReady"></div></div>
+    </div>
+    <div class="toast" id="toast"></div>
+    <div class="team-chat">
+      <div class="chat-header" onclick="toggleChat()"><h3>Team Chat</h3><span id="chatToggle">^</span></div>
+      <div class="chat-body" id="chatBody"></div>
+      <div class="reply-box" id="replyBox">
+        <input id="replyInput" placeholder="Reply to customer..." onkeydown="if(event.key==='Enter')sendReply()">
+        <button onclick="sendReply()">Send</button>
+      </div>
+    </div>
+    <div class="nav-bar" id="navbar"></div>
+  </div>
+
+  <script>
+    const slug = location.pathname.split('/').pop() || 'burgerbot';
+    let restaurant = null;
+    let orders = [];
+    let ws = null;
+    let chatOpen = false;
+    let lastHandoffPhone = null;
+
+    fetch(`/api/restaurant/${slug}`).then(r => r.json()).then(r => {
+      restaurant = r;
+      document.getElementById('loginRestName').textContent = r.name;
+      document.getElementById('navbar').innerHTML = `
+        <a href="/order/${slug}">Order</a>
+        <a href="/kitchen/${slug}" class="active">Kitchen</a>
+        <a href="/owner/${slug}">Owner</a>
+      `;
+      enterKitchen();
+    }).catch(() => { document.getElementById('loginRestName').textContent = 'Restaurant not found'; });
+
+    function kitchenLogin() { enterKitchen(); }
+
+    function enterKitchen() {
+      document.getElementById('loginScreen').style.display = 'none';
+      document.getElementById('dashboard').style.display = 'block';
+      document.getElementById('dashTitle').textContent = `${restaurant?.name || 'Kitchen'}`;
+      loadOrders();
+      connectWS();
+    }
+
+    async function loadOrders() {
+      const data = await (await fetch(`/api/kitchen/${slug}/orders`)).json();
+      orders = data;
+      renderOrders();
+    }
+
+    function renderOrders() {
+      const newOrders = orders.filter(o => o.status === 'confirmed');
+      const prepOrders = orders.filter(o => o.status === 'preparing');
+      const readyOrders = orders.filter(o => ['ready', 'out_for_delivery', 'picked_up', 'served'].includes(o.status));
+
+      document.getElementById('statNew').textContent = newOrders.length;
+      document.getElementById('statPrep').textContent = prepOrders.length;
+      document.getElementById('statReady').textContent = readyOrders.length;
+      document.getElementById('statTotal').textContent = orders.length;
+      document.getElementById('countNew').textContent = newOrders.length;
+      document.getElementById('countPrep').textContent = prepOrders.length;
+      document.getElementById('countReady').textContent = readyOrders.length;
+
+      document.getElementById('colNew').innerHTML = newOrders.map(o => orderCard(o, 'new')).join('');
+      document.getElementById('colPrep').innerHTML = prepOrders.map(o => orderCard(o, 'prep')).join('');
+      document.getElementById('colReady').innerHTML = readyOrders.map(o => orderCard(o, 'ready')).join('');
+    }
+
+    function orderCard(o, stage) {
+      const typeBadge = `<span class="type-badge type-${o.type}">${o.type === 'dine_in' ? 'Table ' + o.tableNumber : o.type === 'delivery' ? 'Delivery' : 'Pickup'}</span>`;
+      const items = o.items.map(i => `<li>· ${i.name} x${i.qty}</li>`).join('');
+      const special = o.specialInstructions?.length ? o.specialInstructions.map(s => `<div class="special">⚠ ${s}</div>`).join('') : '';
+      const addr = o.type === 'delivery' && o.address ? `<div class="address">${o.address}</div>` : '';
+      let actions = '';
+      if (stage === 'new') actions = `<button class="btn-prepare" onclick="updateStatus('${o.id}','preparing')">Start Preparing</button>`;
+      else if (stage === 'prep') actions = `<button class="btn-ready" onclick="updateStatus('${o.id}','ready')">Ready</button>`;
+      else if (o.status === 'ready' && o.type === 'delivery') actions = `<button class="btn-out" onclick="updateStatus('${o.id}','out_for_delivery')">Out for Delivery</button>`;
+      else if (o.status === 'ready' && o.type === 'dine_in') actions = `<button class="btn-done" onclick="updateStatus('${o.id}','served')">Served</button>`;
+      else if (o.status === 'ready' && o.type === 'pickup') actions = `<button class="btn-done" onclick="updateStatus('${o.id}','picked_up')">Picked Up</button>`;
+      else if (o.status === 'out_for_delivery') actions = `<button class="btn-done" onclick="updateStatus('${o.id}','delivered')">Delivered</button>`;
+
+      return `<div class="order-card${special ? ' urgent' : ''}">
+        <div class="header"><span class="id">${o.shortId}</span>${typeBadge}<span class="time">${new Date(o.createdAt).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'})}</span></div>
+        <ul class="items">${items}</ul>
+        ${special}${addr}
+        <div class="total">$${o.subtotal.toFixed(2)} · ${o.paymentMethod}</div>
+        <div class="actions">${actions}</div>
+      </div>`;
+    }
+
+    async function updateStatus(id, status) {
+      await fetch(`/api/orders/${id}/status`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ status }) });
+      loadOrders();
+    }
+
+    function connectWS() {
+      const protocol = location.protocol === 'https:' ? 'wss' : 'ws';
+      ws = new WebSocket(`${protocol}://${location.host}/ws?restaurant=${restaurant?.id || ''}`);
+      ws.onmessage = (e) => {
+        const data = JSON.parse(e.data);
+        if (data.type === 'new_order') { showToast('New order! ' + data.order.shortId); playSound(); loadOrders(); }
+        else if (data.type === 'status_update') { loadOrders(); }
+        else if (data.type === 'human_handoff') { lastHandoffPhone = data.phone; addChatMsg(data.name || data.phone, data.message); showToast((data.name || 'Customer') + ' wants to talk'); playSound(); }
+      };
+      ws.onclose = () => setTimeout(connectWS, 3000);
+    }
+
+    function showToast(msg) { const t = document.getElementById('toast'); t.textContent = msg; t.style.display = 'block'; setTimeout(() => t.style.display = 'none', 4000); }
+    function playSound() { try { new Audio('data:audio/wav;base64,UklGRnoGAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQoGAACBhYqFbF1fdHiMkZeLgHV1g4mQkIuEfHp+houNjYmFgoKEh4mKiomHhYSEhYeIiYqJiIaFhIWGh4iJiYiHhoWFhYaHiImIiIeGhYWFhoeIiIiIh4aFhYaGh4iIiIeHhoaFhoaHh4iIh4eGhoaGhoeHiIiHh4aGhoaGh4eIiIeHhoaGhoaHh4eHh4eGhoaGhoeHh4eHh4eGhoaGhoeHh4eHh4eHhoaGhoaHh4eHh4eHhoaGhoaHh4eHh4eHh4aG').play(); } catch {} }
+    function toggleChat() { chatOpen = !chatOpen; document.getElementById('chatBody').classList.toggle('open', chatOpen); document.getElementById('replyBox').classList.toggle('open', chatOpen); document.getElementById('chatToggle').textContent = chatOpen ? 'v' : '^'; }
+    function addChatMsg(from, msg) { const body = document.getElementById('chatBody'); body.innerHTML += `<div class="msg"><div class="from">${from}</div>${msg}</div>`; body.scrollTop = body.scrollHeight; if (!chatOpen) toggleChat(); }
+    async function sendReply() { const input = document.getElementById('replyInput'); const msg = input.value.trim(); if (!msg || !lastHandoffPhone) return; await fetch('/api/reply', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ phone: lastHandoffPhone, message: msg, restaurantId: restaurant?.id }) }); addChatMsg('You', msg); input.value = ''; }
+  </script>
+</body>
+</html>

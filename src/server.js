@@ -1,0 +1,730 @@
+require('dotenv').config();
+const express = require('express');
+const http = require('http');
+const { WebSocketServer } = require('ws');
+const path = require('path');
+const jwt = require('jsonwebtoken');
+const helmet = require('helmet');
+const cors = require('cors');
+const rateLimit = require('express-rate-limit');
+const stripe = require('stripe');
+
+const db = require('./db');
+const agent = require('./services/ai-agent');
+
+const app = express();
+const server = http.createServer(app);
+const wss = new WebSocketServer({ server, path: '/ws' });
+
+const JWT_SECRET = process.env.JWT_SECRET || 'orderbot-secret-change-in-production';
+const STRIPE_SECRET = process.env.STRIPE_SECRET_KEY;
+const STRIPE_WEBHOOK_SECRET = process.env.STRIPE_WEBHOOK_SECRET;
+const stripeClient = STRIPE_SECRET ? stripe(STRIPE_SECRET) : null;
+
+// ── Production middleware ──
+app.use(helmet({ contentSecurityPolicy: false, crossOriginEmbedderPolicy: false }));
+app.use(cors({ origin: process.env.CORS_ORIGIN || '*' }));
+
+const apiLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 200,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { error: 'Too many requests, please try again later' }
+});
+app.use('/api/', apiLimiter);
+
+const simulatorLimiter = rateLimit({
+  windowMs: 60 * 1000,
+  max: 60,
+  message: { error: 'Slow down! Too many messages' }
+});
+
+// Stripe webhook needs raw body — must be before express.json()
+app.post('/api/stripe/webhook', express.raw({ type: 'application/json' }), (req, res) => {
+  if (!stripeClient || !STRIPE_WEBHOOK_SECRET) return res.status(400).json({ error: 'Stripe not configured' });
+  let event;
+  try {
+    event = stripeClient.webhooks.constructEvent(req.body, req.headers['stripe-signature'], STRIPE_WEBHOOK_SECRET);
+  } catch (err) {
+    console.error('Stripe webhook error:', err.message);
+    return res.status(400).send(`Webhook Error: ${err.message}`);
+  }
+
+  if (event.type === 'checkout.session.completed') {
+    const session = event.data.object;
+    const { restaurantSlug, phone } = session.metadata || {};
+    if (restaurantSlug && phone) {
+      const restaurant = db.getRestaurantBySlug(restaurantSlug);
+      if (restaurant) {
+        const result = agent.handlePaymentComplete(restaurant, phone);
+        if (result.kitchenAlert && result.order) {
+          broadcastToKitchen(restaurant.id, { type: 'new_order', order: result.order, time: new Date().toISOString() });
+        }
+        // Status update sent via WebSocket to ordering page
+      }
+    }
+  }
+
+  if (event.type === 'customer.subscription.updated' || event.type === 'customer.subscription.deleted') {
+    const sub = event.data.object;
+    const restaurants = db.getAllRestaurants();
+    const r = restaurants.find(r => r.stripeCustomerId === sub.customer);
+    if (r) {
+      db.updateRestaurant(r.id, {
+        subscriptionStatus: sub.status === 'active' ? 'active' : 'inactive',
+        subscriptionId: sub.id,
+      });
+    }
+  }
+
+  res.json({ received: true });
+});
+
+app.use(express.json());
+app.use(express.urlencoded({ extended: true }));
+
+app.get('/', (req, res) => res.sendFile(path.join(__dirname, '..', 'public', 'landing.html')));
+
+app.use(express.static(path.join(__dirname, '..', 'public')));
+
+// ── JWT helpers ──
+function signToken(payload, expiresIn = '24h') {
+  return jwt.sign(payload, JWT_SECRET, { expiresIn });
+}
+
+function verifyToken(req, res, next) {
+  const auth = req.headers.authorization;
+  if (!auth || !auth.startsWith('Bearer ')) return res.status(401).json({ error: 'No token provided' });
+  try {
+    req.user = jwt.verify(auth.slice(7), JWT_SECRET);
+    next();
+  } catch {
+    return res.status(401).json({ error: 'Invalid or expired token' });
+  }
+}
+
+function requireAdmin(req, res, next) {
+  if (req.user?.role !== 'admin') return res.status(403).json({ error: 'Admin access required' });
+  next();
+}
+
+function requireOwner(req, res, next) {
+  if (req.user?.role !== 'owner' && req.user?.role !== 'admin') return res.status(403).json({ error: 'Owner access required' });
+  if (req.user.role === 'owner' && req.user.restaurantId) {
+    const restaurant = db.getRestaurantBySlug(req.params.slug);
+    if (!restaurant || restaurant.id !== req.user.restaurantId) return res.status(403).json({ error: 'Not your restaurant' });
+  }
+  next();
+}
+
+// ── WebSocket (keyed by restaurant) ──
+const kitchenClients = new Map();
+wss.on('connection', (ws, req) => {
+  const url = new URL(req.url, 'http://localhost');
+  const restaurantId = url.searchParams.get('restaurant');
+  if (!kitchenClients.has(restaurantId)) kitchenClients.set(restaurantId, new Set());
+  kitchenClients.get(restaurantId).add(ws);
+  ws.on('close', () => {
+    const set = kitchenClients.get(restaurantId);
+    if (set) { set.delete(ws); if (!set.size) kitchenClients.delete(restaurantId); }
+  });
+});
+
+function broadcastToKitchen(restaurantId, data) {
+  const clients = kitchenClients.get(restaurantId);
+  if (!clients) return;
+  const msg = JSON.stringify(data);
+  for (const ws of clients) { if (ws.readyState === 1) ws.send(msg); }
+}
+
+// ── Seed demo restaurant ──
+function ensureDemoRestaurant() {
+  if (db.getAllRestaurants().length === 0) {
+    const r = db.createRestaurant({
+      name: 'BurgerBot Kitchen',
+      slug: 'burgerbot',
+      ownerName: 'Demo Owner',
+      ownerEmail: 'owner@burgerbot.com',
+      ownerPassword: 'demo123',
+      kitchenPin: '1234',
+      logo: '🍔',
+      tables: 15,
+      googleReviewUrl: 'https://g.page/review',
+      address: '123 Food Street, Calgary AB',
+    });
+    const categories = [
+      { name: 'Burgers', emoji: '🍔', items: [
+        { id: `${r.id}-b1`, name: 'Classic Beef Patty', price: 8.99, description: 'Juicy beef with lettuce, tomato & secret sauce', available: true },
+        { id: `${r.id}-b2`, name: 'Chicken Burger', price: 7.99, description: 'Crispy chicken breast with mayo & pickles', available: true },
+        { id: `${r.id}-b3`, name: 'Veggie Burger', price: 7.49, description: 'Plant-based patty with avocado & sprouts', available: true },
+        { id: `${r.id}-b4`, name: 'Double Smash Burger', price: 11.99, description: 'Two smashed patties with cheese & caramelized onions', available: true },
+      ]},
+      { name: 'Pizza', emoji: '🍕', items: [
+        { id: `${r.id}-p1`, name: 'Margherita', price: 10.99, description: 'Fresh mozzarella, basil & tomato sauce', available: true },
+        { id: `${r.id}-p2`, name: 'Pepperoni', price: 12.99, description: 'Loaded with pepperoni & mozzarella', available: true },
+        { id: `${r.id}-p3`, name: 'BBQ Chicken', price: 13.99, description: 'BBQ sauce, chicken, red onion & cilantro', available: true },
+      ]},
+      { name: 'Drinks', emoji: '🥤', items: [
+        { id: `${r.id}-d1`, name: 'Coca-Cola', price: 2.49, description: 'Classic Coke (330ml)', available: true },
+        { id: `${r.id}-d2`, name: 'Fresh Lemonade', price: 3.49, description: 'Freshly squeezed with mint', available: true },
+        { id: `${r.id}-d3`, name: 'Milkshake', price: 4.99, description: 'Chocolate, vanilla or strawberry', available: true },
+      ]},
+      { name: 'Sides', emoji: '🍟', items: [
+        { id: `${r.id}-s1`, name: 'French Fries', price: 3.49, description: 'Crispy golden fries with seasoning', available: true },
+        { id: `${r.id}-s2`, name: 'Onion Rings', price: 3.99, description: 'Beer-battered onion rings', available: true },
+        { id: `${r.id}-s3`, name: 'Mozzarella Sticks', price: 4.99, description: '6 pieces with marinara dip', available: true },
+      ]},
+    ];
+    db.updateMenu(r.id, categories);
+    console.log(`  Demo restaurant "${r.name}" created (slug: ${r.slug})`);
+  }
+}
+
+// ══════════════════════════════════════
+// VISUAL MENU
+// ══════════════════════════════════════
+app.get('/menu/:slug', (req, res) => {
+  res.sendFile(require('path').join(__dirname, '..', 'public', 'menu.html'));
+});
+
+app.get('/api/menu/:slug', (req, res) => {
+  const restaurant = db.getRestaurantBySlug(req.params.slug);
+  if (!restaurant) return res.status(404).json({ error: 'Not found' });
+  const menu = db.getMenu(restaurant.id);
+  res.json({ categories: menu.categories || [] });
+});
+
+app.post('/api/menu-order/:slug', (req, res) => {
+  const restaurant = db.getRestaurantBySlug(req.params.slug);
+  if (!restaurant) return res.status(404).json({ error: 'Restaurant not found' });
+  const { phone, name, items, specialInstructions, deliveryType, address, paymentMethod, tableNumber } = req.body;
+  if (!items || !items.length) return res.status(400).json({ error: 'No items in order' });
+
+  if (name && phone) db.upsertCustomer(restaurant.id, phone, { name });
+
+  const cart = { items: items.map(i => ({ id: i.id, name: i.name, price: i.price, qty: i.qty })), specialInstructions: specialInstructions || [] };
+  const order = db.createOrder(restaurant.id, phone, cart, deliveryType || 'dine_in', address, paymentMethod || 'cash', tableNumber);
+  broadcastToKitchen(restaurant.id, { type: 'new_order', order, time: new Date().toISOString() });
+  res.json({ success: true, orderId: order.id, shortId: order.shortId, estimatedMinutes: order.estimatedMinutes });
+});
+
+// ══════════════════════════════════════
+// ORDERING API (chat bot)
+// ══════════════════════════════════════
+app.post('/api/simulate/:slug', simulatorLimiter, (req, res) => {
+  const restaurant = db.getRestaurantBySlug(req.params.slug);
+  if (!restaurant) return res.status(404).json({ error: 'Restaurant not found' });
+  const { phone, message, name } = req.body;
+  if (!phone || !message) return res.status(400).json({ error: 'phone and message required' });
+  if (name) db.upsertCustomer(restaurant.id, phone, { name });
+
+  const responses = agent.processMessage(restaurant, phone, message);
+  const results = [];
+  for (const resp of responses) {
+    if (resp.humanHandoff) {
+      broadcastToKitchen(restaurant.id, { type: 'human_handoff', phone, name, message: resp.originalMessage, time: new Date().toISOString() });
+      results.push({ type: 'human_handoff', message: resp.originalMessage });
+      continue;
+    }
+    if (resp.kitchenAlert && resp.order) {
+      broadcastToKitchen(restaurant.id, { type: 'new_order', order: resp.order, time: new Date().toISOString() });
+    }
+    if (resp.text) results.push({ type: 'bot', text: resp.text });
+  }
+  res.json({ responses: results });
+});
+
+// ══════════════════════════════════════
+// KITCHEN API
+// ══════════════════════════════════════
+app.get('/api/kitchen/:slug/orders', (req, res) => {
+  const restaurant = db.getRestaurantBySlug(req.params.slug);
+  if (!restaurant) return res.status(404).json({ error: 'Not found' });
+  res.json(db.getRestaurantOrders(restaurant.id));
+});
+
+app.post('/api/orders/:id/status', (req, res) => {
+  const { status } = req.body;
+  const validStatuses = ['confirmed', 'preparing', 'ready', 'out_for_delivery', 'delivered', 'picked_up', 'served', 'cancelled'];
+  if (!validStatuses.includes(status)) return res.status(400).json({ error: 'Invalid status' });
+  const order = db.updateOrderStatus(req.params.id, status);
+  if (!order) return res.status(404).json({ error: 'Order not found' });
+  broadcastToKitchen(order.restaurantId, { type: 'status_update', order, time: new Date().toISOString() });
+  res.json(order);
+});
+
+app.post('/api/reply', (req, res) => {
+  const { phone, message, restaurantId } = req.body;
+  if (!phone || !message) return res.status(400).json({ error: 'phone and message required' });
+  res.json({ sent: true });
+});
+
+// ══════════════════════════════════════
+// RESTAURANT OWNER API (JWT protected)
+// ══════════════════════════════════════
+app.post('/api/owner/login', (req, res) => {
+  const { slug, password } = req.body;
+  const restaurant = db.getRestaurantBySlug(slug);
+  if (!restaurant || restaurant.ownerPassword !== password) {
+    return res.status(401).json({ error: 'Invalid credentials' });
+  }
+  const token = signToken({ role: 'owner', restaurantId: restaurant.id, slug: restaurant.slug });
+  res.json({ token, restaurant: sanitizeRestaurant(restaurant) });
+});
+
+app.get('/api/owner/:slug/stats', verifyToken, requireOwner, (req, res) => {
+  const restaurant = db.getRestaurantBySlug(req.params.slug);
+  if (!restaurant) return res.status(404).json({ error: 'Not found' });
+  res.json(db.getRestaurantStats(restaurant.id));
+});
+
+app.get('/api/owner/:slug/menu', verifyToken, requireOwner, (req, res) => {
+  const restaurant = db.getRestaurantBySlug(req.params.slug);
+  if (!restaurant) return res.status(404).json({ error: 'Not found' });
+  res.json(db.getMenu(restaurant.id));
+});
+
+app.put('/api/owner/:slug/menu', verifyToken, requireOwner, (req, res) => {
+  const restaurant = db.getRestaurantBySlug(req.params.slug);
+  if (!restaurant) return res.status(404).json({ error: 'Not found' });
+  if (!req.body.categories || !Array.isArray(req.body.categories)) return res.status(400).json({ error: 'categories array required' });
+  db.updateMenu(restaurant.id, req.body.categories);
+  res.json({ success: true });
+});
+
+app.put('/api/owner/:slug/settings', verifyToken, requireOwner, (req, res) => {
+  const restaurant = db.getRestaurantBySlug(req.params.slug);
+  if (!restaurant) return res.status(404).json({ error: 'Not found' });
+  const allowed = ['name', 'welcomeMessage', 'googleReviewUrl', 'currency', 'estimatedPrepTime', 'deliveryEnabled', 'pickupEnabled', 'primaryColor', 'logo', 'address', 'businessHours', 'tables', 'kitchenPin'];
+  const update = {};
+  for (const key of allowed) { if (req.body[key] !== undefined) update[key] = req.body[key]; }
+  db.updateRestaurant(restaurant.id, update);
+  res.json({ success: true, restaurant: sanitizeRestaurant(db.getRestaurant(restaurant.id)) });
+});
+
+app.put('/api/owner/:slug/password', verifyToken, requireOwner, (req, res) => {
+  const restaurant = db.getRestaurantBySlug(req.params.slug);
+  if (!restaurant) return res.status(404).json({ error: 'Not found' });
+  const { currentPassword, newPassword } = req.body;
+  if (restaurant.ownerPassword !== currentPassword) return res.status(401).json({ error: 'Current password is wrong' });
+  if (!newPassword || newPassword.length < 6) return res.status(400).json({ error: 'New password must be at least 6 characters' });
+  db.updateRestaurant(restaurant.id, { ownerPassword: newPassword });
+  res.json({ success: true });
+});
+
+app.get('/api/owner/:slug/customers', verifyToken, requireOwner, (req, res) => {
+  const restaurant = db.getRestaurantBySlug(req.params.slug);
+  if (!restaurant) return res.status(404).json({ error: 'Not found' });
+  res.json(db.getRestaurantCustomers(restaurant.id));
+});
+
+app.get('/api/owner/:slug/orders', verifyToken, requireOwner, (req, res) => {
+  const restaurant = db.getRestaurantBySlug(req.params.slug);
+  if (!restaurant) return res.status(404).json({ error: 'Not found' });
+  res.json(db.getRestaurantOrders(restaurant.id));
+});
+
+// ══════════════════════════════════════
+// PLATFORM ADMIN API (JWT protected)
+// ══════════════════════════════════════
+app.post('/api/admin/login', (req, res) => {
+  if (!db.verifyAdmin(req.body.password)) return res.status(401).json({ error: 'Wrong password' });
+  const token = signToken({ role: 'admin' });
+  res.json({ token });
+});
+
+app.get('/api/admin/stats', verifyToken, requireAdmin, (req, res) => {
+  res.json(db.getPlatformStats());
+});
+
+app.get('/api/admin/restaurants', verifyToken, requireAdmin, (req, res) => {
+  const restaurants = db.getAllRestaurants();
+  res.json(restaurants.map(r => ({
+    ...sanitizeRestaurant(r),
+    stats: db.getRestaurantStats(r.id),
+  })));
+});
+
+app.post('/api/admin/restaurants', verifyToken, requireAdmin, (req, res) => {
+  const { name, slug } = req.body;
+  if (!name) return res.status(400).json({ error: 'Restaurant name is required' });
+  if (slug && db.getRestaurantBySlug(slug)) return res.status(409).json({ error: 'That slug is already taken' });
+  const restaurant = db.createRestaurant(req.body);
+  res.json(sanitizeRestaurant(restaurant));
+});
+
+app.put('/api/admin/restaurants/:id', verifyToken, requireAdmin, (req, res) => {
+  const restaurant = db.updateRestaurant(req.params.id, req.body);
+  if (!restaurant) return res.status(404).json({ error: 'Not found' });
+  res.json(sanitizeRestaurant(restaurant));
+});
+
+app.delete('/api/admin/restaurants/:id', verifyToken, requireAdmin, (req, res) => {
+  db.deleteRestaurant(req.params.id);
+  res.json({ deleted: true });
+});
+
+// ── Admin: create Stripe subscription for a restaurant ──
+app.post('/api/admin/restaurants/:id/subscription', verifyToken, requireAdmin, async (req, res) => {
+  if (!stripeClient) return res.status(400).json({ error: 'Stripe not configured. Set STRIPE_SECRET_KEY in .env' });
+  const restaurant = db.getRestaurant(req.params.id);
+  if (!restaurant) return res.status(404).json({ error: 'Not found' });
+
+  try {
+    let customerId = restaurant.stripeCustomerId;
+    if (!customerId) {
+      const customer = await stripeClient.customers.create({
+        name: restaurant.name,
+        email: restaurant.ownerEmail,
+        metadata: { restaurantId: restaurant.id, slug: restaurant.slug }
+      });
+      customerId = customer.id;
+      db.updateRestaurant(restaurant.id, { stripeCustomerId: customerId });
+    }
+
+    const session = await stripeClient.checkout.sessions.create({
+      customer: customerId,
+      mode: 'subscription',
+      line_items: [{
+        price_data: {
+          currency: 'usd',
+          product_data: { name: `OrderBot Pro — ${restaurant.name}` },
+          unit_amount: (req.body.monthlyPrice || 19900),
+          recurring: { interval: 'month' },
+        },
+        quantity: 1,
+      }],
+      success_url: `${process.env.BASE_URL || 'http://localhost:3000'}/admin?subscription=success`,
+      cancel_url: `${process.env.BASE_URL || 'http://localhost:3000'}/admin?subscription=cancelled`,
+      metadata: { restaurantId: restaurant.id },
+    });
+
+    res.json({ checkoutUrl: session.url, sessionId: session.id });
+  } catch (err) {
+    console.error('Stripe subscription error:', err);
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// ══════════════════════════════════════
+// REAL STRIPE CHECKOUT (customer payment)
+// ══════════════════════════════════════
+app.post('/api/checkout/:slug', async (req, res) => {
+  const restaurant = db.getRestaurantBySlug(req.params.slug);
+  if (!restaurant) return res.status(404).json({ error: 'Not found' });
+  const { phone } = req.body;
+  if (!phone) return res.status(400).json({ error: 'phone required' });
+
+  const cart = db.getCart(restaurant.id, phone);
+  if (!cart.items.length) return res.status(400).json({ error: 'Cart is empty' });
+
+  if (!stripeClient) {
+    // Fallback: simulated payment page when Stripe isn't configured
+    const total = db.getCartTotal(cart);
+    const paymentUrl = `${process.env.BASE_URL || 'http://localhost:3000'}/pay/${restaurant.slug}?phone=${encodeURIComponent(phone)}&amount=${total.toFixed(2)}`;
+    return res.json({ paymentUrl, simulated: true });
+  }
+
+  try {
+    const lineItems = cart.items.map(item => ({
+      price_data: {
+        currency: restaurant.currency === '$' ? 'usd' : restaurant.currency === '€' ? 'eur' : 'usd',
+        product_data: { name: item.name },
+        unit_amount: Math.round(item.price * 100),
+      },
+      quantity: item.qty,
+    }));
+
+    const session = await stripeClient.checkout.sessions.create({
+      mode: 'payment',
+      line_items: lineItems,
+      success_url: `${process.env.BASE_URL || 'http://localhost:3000'}/payment-success?session_id={CHECKOUT_SESSION_ID}`,
+      cancel_url: `${process.env.BASE_URL || 'http://localhost:3000'}/order/${restaurant.slug}`,
+      metadata: { restaurantSlug: restaurant.slug, phone },
+      payment_intent_data: {
+        metadata: { restaurantSlug: restaurant.slug, phone },
+      },
+    });
+
+    res.json({ paymentUrl: session.url, sessionId: session.id });
+  } catch (err) {
+    console.error('Stripe checkout error:', err);
+    res.status(500).json({ error: 'Payment setup failed' });
+  }
+});
+
+// ══════════════════════════════════════
+// SIMULATED PAYMENT FALLBACK (no Stripe)
+// ══════════════════════════════════════
+app.get('/pay/:slug', (req, res) => {
+  const restaurant = db.getRestaurantBySlug(req.params.slug);
+  const { phone, amount } = req.query;
+  const name = restaurant ? restaurant.name : 'Restaurant';
+  const logo = restaurant ? restaurant.logo : '🍔';
+  res.send(`<!DOCTYPE html><html><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Pay — ${name}</title>
+<style>*{margin:0;padding:0;box-sizing:border-box}body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:#f0f2f5;min-height:100vh;display:flex;align-items:center;justify-content:center}.card{background:white;padding:2rem;border-radius:16px;box-shadow:0 2px 16px rgba(0,0,0,.1);max-width:400px;width:90%;text-align:center}h2{margin-bottom:.5rem}.amount{font-size:2rem;font-weight:700;color:#E6755D;margin:1rem 0}.btn{background:#31212B;color:white;border:none;padding:1rem 2rem;border-radius:12px;font-size:1.1rem;cursor:pointer;width:100%;margin-top:1rem;font-weight:600}.btn:hover{background:#4B3643}.success{display:none}.success h2{color:#E6755D}</style></head><body>
+<div class="card" id="p"><h2>${logo} ${name}</h2><p>Secure Payment</p><div class="amount">$${parseFloat(amount||0).toFixed(2)}</div><button class="btn" onclick="pay()">Pay Now</button><p style="margin-top:1rem;color:#666;font-size:.85rem">Secured by Stripe</p></div>
+<div class="card success" id="s"><h2>Payment Successful!</h2><p style="margin-top:1rem">Return to WhatsApp — your confirmation is on its way!</p></div>
+<script>async function pay(){document.getElementById('p').style.display='none';document.getElementById('s').style.display='block';await fetch('/api/payment-complete/${req.params.slug}',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({phone:'${phone}'})})}</script></body></html>`);
+});
+
+app.post('/api/payment-complete/:slug', (req, res) => {
+  const restaurant = db.getRestaurantBySlug(req.params.slug);
+  if (!restaurant) return res.status(404).json({ error: 'Not found' });
+  const { phone } = req.body;
+  const result = agent.handlePaymentComplete(restaurant, phone);
+  if (result.kitchenAlert && result.order) {
+    broadcastToKitchen(restaurant.id, { type: 'new_order', order: result.order, time: new Date().toISOString() });
+  }
+  res.json({ success: true, order: result.order });
+});
+
+app.get('/payment-success', (req, res) => {
+  res.send(`<!DOCTYPE html><html><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Payment Success</title>
+<style>*{margin:0;padding:0;box-sizing:border-box}body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:#F6F2EE;color:white;min-height:100vh;display:flex;align-items:center;justify-content:center;text-align:center}.card{padding:2rem}h1{color:#E6755D;font-size:2rem;margin-bottom:1rem}p{color:#6D5764;font-size:1.1rem}</style></head><body>
+<div class="card"><h1>Payment Successful!</h1><p>Your order has been confirmed. Check WhatsApp for your order details and live updates.</p></div></body></html>`);
+});
+
+// ══════════════════════════════════════
+// QR CODE GENERATION
+// ══════════════════════════════════════
+const QRCode = require('qrcode');
+
+app.get('/api/qr/:slug/:tableNum', async (req, res) => {
+  const restaurant = db.getRestaurantBySlug(req.params.slug);
+  if (!restaurant) return res.status(404).json({ error: 'Not found' });
+  const baseUrl = process.env.BASE_URL || `${req.protocol}://${req.get('host')}`;
+  const tableUrl = `${baseUrl}/table/${restaurant.slug}/${req.params.tableNum}`;
+
+  try {
+    const qrDataUrl = await QRCode.toDataURL(tableUrl, {
+      width: 400,
+      margin: 2,
+      color: { dark: '#02060E', light: '#ffffff' },
+      errorCorrectionLevel: 'H',
+    });
+    res.json({
+      qrImage: qrDataUrl,
+      tableUrl,
+      table: req.params.tableNum,
+      restaurant: restaurant.name,
+    });
+  } catch (err) {
+    res.status(500).json({ error: 'QR generation failed' });
+  }
+});
+
+app.get('/api/qr/:slug/:tableNum/image', async (req, res) => {
+  const restaurant = db.getRestaurantBySlug(req.params.slug);
+  if (!restaurant) return res.status(404).json({ error: 'Not found' });
+  const baseUrl = process.env.BASE_URL || `${req.protocol}://${req.get('host')}`;
+  const tableUrl = `${baseUrl}/table/${restaurant.slug}/${req.params.tableNum}`;
+
+  try {
+    res.setHeader('Content-Type', 'image/png');
+    res.setHeader('Content-Disposition', `inline; filename="table-${req.params.tableNum}-qr.png"`);
+    await QRCode.toFileStream(res, tableUrl, {
+      width: 600,
+      margin: 3,
+      color: { dark: '#02060E', light: '#ffffff' },
+      errorCorrectionLevel: 'H',
+    });
+  } catch (err) {
+    res.status(500).json({ error: 'QR generation failed' });
+  }
+});
+
+app.get('/api/qr/:slug/all', async (req, res) => {
+  const restaurant = db.getRestaurantBySlug(req.params.slug);
+  if (!restaurant) return res.status(404).json({ error: 'Not found' });
+  const baseUrl = process.env.BASE_URL || `${req.protocol}://${req.get('host')}`;
+  const tables = restaurant.tables || 10;
+  const qrCodes = [];
+
+  for (let i = 1; i <= tables; i++) {
+    const tableUrl = `${baseUrl}/table/${restaurant.slug}/${i}`;
+    const qrImage = await QRCode.toDataURL(tableUrl, {
+      width: 300, margin: 2,
+      color: { dark: '#02060E', light: '#ffffff' },
+      errorCorrectionLevel: 'H',
+    });
+    qrCodes.push({ table: i, qrImage, tableUrl });
+  }
+  res.json({ restaurant: restaurant.name, qrCodes });
+});
+
+// ══════════════════════════════════════
+// TABLE LANDING PAGE
+// ══════════════════════════════════════
+app.get('/table/:slug/:tableNum', (req, res) => {
+  const restaurant = db.getRestaurantBySlug(req.params.slug);
+  if (!restaurant) return res.status(404).send('Restaurant not found');
+  const table = req.params.tableNum;
+  const reviewStats = db.getReviewStats(restaurant.id);
+  const stars = reviewStats.total > 0 ? '\u2605'.repeat(Math.round(reviewStats.average)) + '\u2606'.repeat(5 - Math.round(reviewStats.average)) : '';
+  const ratingText = reviewStats.total > 0 ? `${reviewStats.average.toFixed(1)} ${stars} (${reviewStats.total} reviews)` : '';
+
+  res.send(`<!DOCTYPE html><html><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${restaurant.name} — Table ${table}</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
+<style>*{margin:0;padding:0;box-sizing:border-box}body{font-family:'DM Sans',system-ui,sans-serif;background:#F6F2EE;min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#31212B;padding:20px}
+.logo{font-size:4rem;margin-bottom:12px}.title{font-family:'Fredoka',sans-serif;font-size:1.8rem;font-weight:700;margin-bottom:4px}.table-badge{background:#E3ECDA;border:2px solid #31212B;border-radius:9999px;padding:6px 20px;font-size:.9rem;color:#31212B;margin:12px 0 16px;font-weight:600}
+.rating{color:#CFA544;font-size:.9rem;margin-bottom:24px}
+.btn{display:flex;align-items:center;gap:12px;padding:16px 28px;border:2px solid #31212B;border-radius:22px 26px 24px 20px / 24px 20px 26px 22px;font-size:1.1rem;font-weight:600;text-decoration:none;width:100%;max-width:340px;margin-bottom:12px;transition:transform .15s,box-shadow .15s;justify-content:center;box-shadow:4px 5px 0 #31212B}
+.btn:hover{transform:translate(-1px,-2px);box-shadow:5px 7px 0 #31212B}.btn-web{background:#FFFDF9;color:#31212B}</style></head><body>
+<div class="logo">${restaurant.logo}</div><h1 class="title">${restaurant.name}</h1><div class="table-badge">Table ${table}</div>
+${ratingText ? `<div class="rating">${ratingText}</div>` : ''}
+<a href="/order/${restaurant.slug}?table=${table}" class="btn btn-web">Order Here</a>
+</body></html>`);
+});
+
+// ══════════════════════════════════════
+// REVIEWS
+// ══════════════════════════════════════
+app.get('/review/:slug', (req, res) => {
+  const restaurant = db.getRestaurantBySlug(req.params.slug);
+  if (!restaurant) return res.status(404).send('Restaurant not found');
+  const orderId = req.query.order || '';
+  res.send(`<!DOCTYPE html><html><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Review — ${restaurant.name}</title>
+<style>*{margin:0;padding:0;box-sizing:border-box}body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:#F6F2EE;color:#31212B;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px}
+.card{background:#FFFDF9;padding:2rem;border-radius:16px;max-width:440px;width:100%;text-align:center}
+.logo{font-size:3rem;margin-bottom:8px}h1{font-size:1.3rem;margin-bottom:4px}
+.sub{color:#6D5764;margin-bottom:1.5rem;font-size:.9rem}
+.stars{display:flex;gap:8px;justify-content:center;margin-bottom:1.5rem}
+.stars button{background:none;border:none;font-size:2.5rem;cursor:pointer;color:#EDE6DF;transition:.2s}
+.stars button.on{color:#CFA544}
+textarea{width:100%;padding:12px;background:#F6F2EE;border:2px solid #31212B;border-radius:8px;color:#31212B;font-family:inherit;font-size:14px;resize:vertical;min-height:80px;margin-bottom:12px}
+input{width:100%;padding:12px;background:#F6F2EE;border:2px solid #31212B;border-radius:8px;color:#31212B;font-size:14px;margin-bottom:12px}
+.btn{width:100%;padding:14px;background:#31212B;color:white;border:none;border-radius:10px;font-size:1rem;font-weight:600;cursor:pointer}
+.btn:hover{background:#4B3643}.btn:disabled{opacity:.5;cursor:not-allowed}
+.done{display:none}.done h2{color:#E6755D;margin-bottom:8px}
+.reviews{text-align:left;margin-top:1.5rem;border-top:2px solid #31212B;padding-top:1rem}
+.review{padding:12px;background:#F6F2EE;border-radius:8px;margin-bottom:8px;font-size:13px}
+.review .name{font-weight:600;margin-bottom:4px}.review .stars-sm{color:#CFA544;font-size:14px}
+.review .comment{color:#6D5764;margin-top:4px}.review .reply{background:#FFFDF9;padding:8px;border-radius:6px;margin-top:6px;border-left:3px solid #8CC9EB}
+.review .reply .label{font-size:11px;color:#E6755D;font-weight:600}
+.avg{font-size:2rem;font-weight:700;color:#CFA544;margin:8px 0}.avg-stars{color:#CFA544;font-size:1.2rem}
+</style></head><body>
+<div class="card">
+<div id="form">
+<div class="logo">${restaurant.logo}</div><h1>${restaurant.name}</h1>
+<p class="sub">How was your experience?</p>
+<div class="stars" id="starBtns">${[1,2,3,4,5].map(i => `<button onclick="setRating(${i})" id="s${i}">\u2605</button>`).join('')}</div>
+<input type="text" id="reviewName" placeholder="Your name (optional)">
+<textarea id="reviewComment" placeholder="Tell us about your experience..."></textarea>
+<button class="btn" id="submitBtn" onclick="submitReview()" disabled>Submit Review</button>
+</div>
+<div class="done" id="done"><h2>Thank you!</h2><p style="color:#6D5764">Your feedback helps us improve.</p>
+${restaurant.googleReviewUrl ? `<p style="margin-top:1rem"><a href="${restaurant.googleReviewUrl}" style="color:#E6755D" target="_blank">Also leave us a Google Review</a></p>` : ''}</div>
+<div class="reviews" id="reviews"></div>
+</div>
+<script>
+let rating=0;const orderId='${orderId}';
+function setRating(r){rating=r;for(let i=1;i<=5;i++)document.getElementById('s'+i).classList.toggle('on',i<=r);document.getElementById('submitBtn').disabled=false}
+async function submitReview(){
+const body={rating,name:document.getElementById('reviewName').value||'Customer',comment:document.getElementById('reviewComment').value,orderId};
+await fetch('/api/reviews/${restaurant.slug}',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+document.getElementById('form').style.display='none';document.getElementById('done').style.display='block';loadReviews()}
+async function loadReviews(){
+const res=await fetch('/api/reviews/${restaurant.slug}');const data=await res.json();
+function makeStars(n){return '\u2605'.repeat(n)+'\u2606'.repeat(5-n)}
+document.getElementById('reviews').innerHTML=data.reviews.length?'<h3 style="margin-bottom:12px">Recent Reviews</h3>'+data.reviews.slice(0,10).map(r=>
+'<div class="review"><div class="name">'+r.name+'</div><div class="stars-sm">'+makeStars(r.rating)+'</div>'+(r.comment?'<div class="comment">'+r.comment+'</div>':'')+(r.reply?'<div class="reply"><div class="label">Owner Reply</div>'+r.reply+'</div>':'')+'</div>').join(''):''}
+loadReviews()
+</script></body></html>`);
+});
+
+app.get('/api/reviews/:slug', (req, res) => {
+  const restaurant = db.getRestaurantBySlug(req.params.slug);
+  if (!restaurant) return res.status(404).json({ error: 'Not found' });
+  const reviews = db.getRestaurantReviews(restaurant.id);
+  const stats = db.getReviewStats(restaurant.id);
+  res.json({ reviews, stats });
+});
+
+app.post('/api/reviews/:slug', (req, res) => {
+  const restaurant = db.getRestaurantBySlug(req.params.slug);
+  if (!restaurant) return res.status(404).json({ error: 'Not found' });
+  const { rating, name, comment, orderId, phone } = req.body;
+  if (!rating || rating < 1 || rating > 5) return res.status(400).json({ error: 'Rating 1-5 required' });
+  const review = db.createReview(restaurant.id, { rating, name, comment, orderId, phone });
+  res.json(review);
+});
+
+app.post('/api/owner/:slug/reviews/:reviewId/reply', verifyToken, requireOwner, (req, res) => {
+  const { reply } = req.body;
+  if (!reply) return res.status(400).json({ error: 'Reply text required' });
+  const review = db.replyToReview(req.params.reviewId, reply);
+  if (!review) return res.status(404).json({ error: 'Review not found' });
+  res.json(review);
+});
+
+app.get('/api/owner/:slug/reviews', verifyToken, requireOwner, (req, res) => {
+  const restaurant = db.getRestaurantBySlug(req.params.slug);
+  if (!restaurant) return res.status(404).json({ error: 'Not found' });
+  const reviews = db.getRestaurantReviews(restaurant.id);
+  const stats = db.getReviewStats(restaurant.id);
+  res.json({ reviews, stats });
+});
+
+// ══════════════════════════════════════
+// SERVE PAGES
+// ══════════════════════════════════════
+function sanitizeRestaurant(r) {
+  if (!r) return null;
+  const { ownerPassword, whatsappToken, ...safe } = r;
+  return safe;
+}
+
+app.get('/admin', (req, res) => res.sendFile(path.join(__dirname, '..', 'public', 'admin.html')));
+app.get('/owner/:slug', (req, res) => res.sendFile(path.join(__dirname, '..', 'public', 'owner.html')));
+app.get('/kitchen/:slug', (req, res) => res.sendFile(path.join(__dirname, '..', 'public', 'kitchen.html')));
+app.get('/order/:slug', (req, res) => res.sendFile(path.join(__dirname, '..', 'public', 'index.html')));
+
+app.get('/api/restaurant/:slug', (req, res) => {
+  const restaurant = db.getRestaurantBySlug(req.params.slug);
+  if (!restaurant) return res.status(404).json({ error: 'Not found' });
+  res.json(sanitizeRestaurant(restaurant));
+});
+
+// ── Error handler ──
+app.use((err, req, res, next) => {
+  console.error('Server error:', err);
+  res.status(500).json({ error: 'Internal server error' });
+});
+
+// ── Leads (contact form) ──
+app.post('/api/leads', (req, res) => {
+  const { name, restaurant, phone, email, address, plan, tables, message } = req.body;
+  if (!name || !restaurant || !phone) {
+    return res.status(400).json({ error: 'Name, restaurant, and phone are required' });
+  }
+  const lead = { id: require('uuid').v4(), name, restaurant, phone, email, address, plan, tables, message, createdAt: new Date().toISOString(), status: 'new' };
+  const data = db.readData();
+  if (!data.leads) data.leads = [];
+  data.leads.push(lead);
+  db.writeData(data);
+  res.json({ success: true });
+});
+
+app.get('/api/admin/leads', verifyToken, requireAdmin, (req, res) => {
+  const data = db.readData();
+  res.json({ leads: (data.leads || []).sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt)) });
+});
+
+const PORT = process.env.PORT || 3000;
+server.listen(PORT, () => {
+  ensureDemoRestaurant();
+  console.log(`\nOrderBot Platform running on port ${PORT}`);
+  console.log(`  Landing:      http://localhost:${PORT}/`);
+  console.log(`  Simulator:    http://localhost:${PORT}/order/burgerbot`);
+  console.log(`  Kitchen:      http://localhost:${PORT}/kitchen/burgerbot`);
+  console.log(`  Owner:        http://localhost:${PORT}/owner/burgerbot`);
+  console.log(`  Admin:        http://localhost:${PORT}/admin`);
+  console.log(`  Table QR:     http://localhost:${PORT}/table/burgerbot/1`);
+  console.log(`  QR Image:     http://localhost:${PORT}/api/qr/burgerbot/1/image`);
+  console.log(`\n  Owner login:  slug=burgerbot, password=demo123`);
+  console.log(`  Admin login:  password=superadmin`);
+  console.log(`  Review:       http://localhost:${PORT}/review/burgerbot`);
+  console.log(`  Stripe:       ${stripeClient ? 'Connected' : 'Not configured (using simulated payments)'}\n`);
+});

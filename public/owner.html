@@ -1,0 +1,511 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Owner Dashboard</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: 'DM Sans', system-ui, sans-serif; background: #F6F2EE; color: #31212B; min-height: 100vh; }
+    .login-screen { display: flex; align-items: center; justify-content: center; min-height: 100vh; }
+    .login-card { background: #FFFDF9; padding: 2.5rem; border: 2px solid #31212B; border-radius: 22px 26px 24px 20px / 24px 20px 26px 22px; box-shadow: 6px 7px 0px #31212B; width: 90%; max-width: 400px; text-align: center; }
+    .login-card h1 { margin-bottom: 1.5rem; }
+    .login-card input { width: 100%; padding: 12px 16px; background: #F6F2EE; border: 2px solid #31212B; border-radius: 14px; color: #31212B; font-size: 15px; outline: none; margin-bottom: 12px; }
+    .login-card button { width: 100%; padding: 12px; background: #31212B; color: #FFFDF9; border: 2px solid #31212B; border-radius: 9999px; box-shadow: 0 4px 0 rgba(49,33,43,0.25); font-size: 15px; font-weight: 600; cursor: pointer; }
+    .dashboard { display: none; }
+    .topbar { background: #FFFDF9; padding: 16px 24px; display: flex; align-items: center; justify-content: space-between; border-bottom: 2px solid #31212B; flex-wrap: wrap; gap: 8px; }
+    .topbar h1 { font-size: 20px; }
+    .topbar .logout { background: #EDE6DF; border: 2px solid #31212B; color: #31212B; padding: 6px 14px; border-radius: 6px; cursor: pointer; font-size: 13px; }
+    .tabs { display: flex; gap: 4px; background: #F6F2EE; border-radius: 8px; padding: 4px; }
+    .tabs button { padding: 8px 16px; border: none; background: transparent; color: #6D5764; border-radius: 6px; cursor: pointer; font-size: 13px; font-weight: 500; }
+    .tabs button.active { background: #31212B; color: #FFFDF9; }
+    .tab-content { display: none; padding: 20px 24px; }
+    .tab-content.active { display: block; }
+    .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 12px; margin-bottom: 24px; }
+    .stat-card { background: #FFFDF9; border-radius: 12px; padding: 16px; text-align: center; }
+    .stat-card .number { font-size: 1.8rem; font-weight: 700; color: #E6755D; }
+    .stat-card .label { font-size: 12px; color: #6D5764; margin-top: 4px; }
+    .card { background: #FFFDF9; border-radius: 12px; padding: 20px; margin-bottom: 16px; }
+    .card h3 { margin-bottom: 12px; font-size: 16px; }
+    .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 12px; }
+    .form-row.full { grid-template-columns: 1fr; }
+    input, select, textarea { padding: 10px 14px; background: #F6F2EE; border: 2px solid #31212B; border-radius: 14px; color: #31212B; font-size: 14px; outline: none; width: 100%; font-family: inherit; }
+    textarea { resize: vertical; min-height: 60px; }
+    .btn { padding: 10px 20px; background: #31212B; color: #FFFDF9; border: 2px solid #31212B; border-radius: 9999px; box-shadow: 0 4px 0 rgba(49,33,43,0.25); cursor: pointer; font-weight: 600; font-size: 14px; }
+    .btn:hover { background: #4B3643; }
+    .btn-sm { padding: 6px 12px; font-size: 12px; }
+    .btn-danger { background: #CC5B43; }
+    .btn-danger:hover { background: #E6755D; }
+    .btn-secondary { background: #EDE6DF; }
+    .menu-category { border: 2px solid #31212B; border-radius: 10px; padding: 16px; margin-bottom: 12px; }
+    .menu-category h4 { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
+    .menu-item { display: flex; align-items: center; gap: 8px; padding: 8px; background: #F6F2EE; border-radius: 6px; margin-bottom: 6px; font-size: 13px; }
+    .menu-item .name { flex: 1; }
+    .menu-item .price { color: #E6755D; font-weight: 600; min-width: 60px; }
+    .menu-item button { padding: 4px 8px; font-size: 11px; }
+    .order-row { display: flex; align-items: center; gap: 12px; padding: 12px; background: #F6F2EE; border-radius: 8px; margin-bottom: 8px; font-size: 13px; flex-wrap: wrap; }
+    .order-row .id { font-weight: 700; min-width: 90px; }
+    .order-row .items { flex: 1; color: #6D5764; min-width: 150px; }
+    .order-row .total { color: #E6755D; font-weight: 600; }
+    .order-row .status { padding: 3px 10px; border-radius: 12px; font-size: 11px; font-weight: 600; }
+    .status-confirmed { background: #C9E5F4; color: #31212B; }
+    .status-preparing { background: #FBF0CC; color: #CFA544; }
+    .status-ready { background: #C9E5F4; color: #31212B; }
+    .status-delivered,.status-picked_up,.status-served { background: #E3ECDA; color: #31212B; }
+    .qr-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; }
+    .qr-card { background: #F6F2EE; border-radius: 10px; padding: 16px; text-align: center; }
+    .qr-card .table-num { font-size: 1.2rem; font-weight: 700; color: #E6755D; margin-bottom: 8px; }
+    .qr-card img { width: 160px; height: 160px; border-radius: 8px; background: #FFFDF9; padding: 4px; }
+    .qr-card a { display: block; margin-top: 8px; color: #E6755D; font-size: 12px; }
+    .print-all { text-align: right; margin-bottom: 16px; }
+    .nav-bar { position: fixed; bottom: 0; width: 100%; background: #FFFDF9; display: flex; border-top: 2px solid #31212B; z-index: 10; }
+    .nav-bar a { flex: 1; text-align: center; padding: 10px; color: #6D5764; text-decoration: none; font-size: 12px; }
+    .nav-bar a.active { color: #E6755D; }
+    body { padding-bottom: 50px; }
+    .error { color: #CC5B43; font-size: 13px; margin-top: 8px; }
+    .toast { position: fixed; top: 20px; right: 20px; background: #31212B; color: #02060E; padding: 12px 20px; border-radius: 10px; font-weight: 600; z-index: 100; display: none; }
+    @media print { body { background: #FFFDF9; color: black; } .topbar, .tabs, .nav-bar, .tab-content:not(#tab-qr) { display: none !important; } #tab-qr { display: block !important; } .qr-card { break-inside: avoid; border: 1px solid #ccc; } }
+  </style>
+</head>
+<body>
+  <div class="login-screen" id="loginScreen">
+    <div class="login-card">
+      <h1>Owner Dashboard</h1>
+      <input type="text" id="loginSlug" placeholder="Your restaurant slug">
+      <input type="password" id="loginPass" placeholder="Password" onkeydown="if(event.key==='Enter')ownerLogin()">
+      <button onclick="ownerLogin()">Login</button>
+      <div class="error" id="loginError"></div>
+    </div>
+  </div>
+
+  <div class="dashboard" id="dashboard">
+    <div class="topbar">
+      <h1 id="dashTitle">Dashboard</h1>
+      <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+        <div class="tabs">
+          <button class="active" onclick="showTab('overview',this)">Overview</button>
+          <button onclick="showTab('menu',this)">Menu</button>
+          <button onclick="showTab('orders',this)">Orders</button>
+          <button onclick="showTab('qr',this)">QR Codes</button>
+          <button onclick="showTab('reviews',this)">Reviews</button>
+          <button onclick="showTab('settings',this)">Settings</button>
+        </div>
+        <button class="logout" onclick="logout()">Logout</button>
+      </div>
+    </div>
+
+    <div class="tab-content active" id="tab-overview">
+      <div class="stats" id="ownerStats"></div>
+      <div class="card"><h3>Recent Orders</h3><div id="recentOrders"></div></div>
+    </div>
+
+    <div class="tab-content" id="tab-menu">
+      <div class="card">
+        <h3>Add Category</h3>
+        <div class="form-row">
+          <input id="newCatName" placeholder="Category name (e.g., Appetizers)">
+          <input id="newCatEmoji" placeholder="Emoji (e.g., salad)" style="max-width:100px">
+        </div>
+        <button class="btn btn-sm" onclick="addCategory()">Add Category</button>
+      </div>
+      <div id="menuEditor"></div>
+    </div>
+
+    <div class="tab-content" id="tab-orders">
+      <div id="allOrders"></div>
+    </div>
+
+    <div class="tab-content" id="tab-qr">
+      <div class="card">
+        <h3>Table QR Codes</h3>
+        <p style="color:#94a3b8;font-size:13px;margin-bottom:12px">Print these QR codes and place them on each table. Customers scan to order instantly.</p>
+        <button class="btn" onclick="window.print()">Print All QR Codes</button>
+      </div>
+      <div class="qr-grid" id="qrGrid"></div>
+    </div>
+
+    <div class="tab-content" id="tab-reviews">
+      <div class="card" id="reviewStats"></div>
+      <div id="reviewList"></div>
+    </div>
+
+    <div class="tab-content" id="tab-settings">
+      <div class="card">
+        <h3>Restaurant Settings</h3>
+        <div class="form-row"><input id="setName" placeholder="Restaurant name"><input id="setLogo" placeholder="Logo emoji"></div>
+        <div class="form-row"><input id="setAddress" placeholder="Address"><input id="setHours" placeholder="Business hours"></div>
+        <div class="form-row"><input id="setReviewUrl" placeholder="Google Review URL"><input id="setPrepTime" placeholder="Estimated prep time (min)" type="number"></div>
+        <div class="form-row full"><input id="setWelcome" placeholder="Welcome message"></div>
+        <div class="form-row">
+          <label style="display:flex;align-items:center;gap:8px;font-size:14px"><input type="checkbox" id="setDelivery"> Delivery enabled</label>
+          <label style="display:flex;align-items:center;gap:8px;font-size:14px"><input type="checkbox" id="setPickup"> Pickup enabled</label>
+        </div>
+        <button class="btn" onclick="saveSettings()">Save Settings</button>
+      </div>
+      <div class="card">
+        <h3>Change Password</h3>
+        <div class="form-row">
+          <input type="password" id="currentPass" placeholder="Current password">
+          <input type="password" id="newPass" placeholder="New password (min 6 chars)">
+        </div>
+        <button class="btn btn-secondary" onclick="changePassword()">Change Password</button>
+        <div class="error" id="passError"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="nav-bar" id="navbar"></div>
+  <div class="toast" id="toast"></div>
+
+  <script>
+    let restaurant = null;
+    let token = null;
+    const pathSlug = location.pathname.split('/').pop();
+
+    if (pathSlug && pathSlug !== 'owner') {
+      document.getElementById('loginSlug').value = pathSlug;
+      const saved = localStorage.getItem('ownerToken_' + pathSlug);
+      if (saved) { token = saved; autoLogin(pathSlug); }
+    }
+
+    function authHeaders() {
+      return { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` };
+    }
+
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.style.display = 'block';
+      setTimeout(() => t.style.display = 'none', 3000);
+    }
+
+    function showTab(name, btn) {
+      document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+      document.querySelectorAll('.tabs button').forEach(b => b.classList.remove('active'));
+      document.getElementById('tab-' + name).classList.add('active');
+      if (btn) btn.classList.add('active');
+      if (name === 'menu') loadMenu();
+      if (name === 'orders') loadOrders();
+      if (name === 'qr') loadQR();
+      if (name === 'reviews') loadReviews();
+      if (name === 'settings') loadSettings();
+      if (name === 'overview') loadOverview();
+    }
+
+    async function autoLogin(slug) {
+      try {
+        const res = await fetch(`/api/owner/${slug}/stats`, { headers: authHeaders() });
+        if (res.ok) {
+          const restRes = await fetch(`/api/restaurant/${slug}`);
+          restaurant = await restRes.json();
+          enterDashboard();
+        } else { localStorage.removeItem('ownerToken_' + slug); token = null; }
+      } catch { localStorage.removeItem('ownerToken_' + slug); token = null; }
+    }
+
+    async function ownerLogin() {
+      const slug = document.getElementById('loginSlug').value;
+      const password = document.getElementById('loginPass').value;
+      try {
+        const res = await fetch('/api/owner/login', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ slug, password })
+        });
+        const data = await res.json();
+        if (res.ok) {
+          token = data.token;
+          restaurant = data.restaurant;
+          localStorage.setItem('ownerToken_' + slug, token);
+          enterDashboard();
+        } else {
+          document.getElementById('loginError').textContent = data.error || 'Invalid credentials';
+        }
+      } catch { document.getElementById('loginError').textContent = 'Connection error'; }
+    }
+
+    function logout() {
+      if (restaurant) localStorage.removeItem('ownerToken_' + restaurant.slug);
+      token = null; restaurant = null;
+      document.getElementById('loginScreen').style.display = 'flex';
+      document.getElementById('dashboard').style.display = 'none';
+    }
+
+    function enterDashboard() {
+      document.getElementById('loginScreen').style.display = 'none';
+      document.getElementById('dashboard').style.display = 'block';
+      document.getElementById('dashTitle').textContent = `${restaurant.logo} ${restaurant.name}`;
+      document.getElementById('navbar').innerHTML = `
+        <a href="/order/${restaurant.slug}">Order</a>
+        <a href="/kitchen/${restaurant.slug}">Kitchen</a>
+        <a href="/owner/${restaurant.slug}" class="active">Owner</a>
+      `;
+      loadOverview();
+    }
+
+    async function apiFetch(url, opts = {}) {
+      opts.headers = authHeaders();
+      const res = await fetch(url, opts);
+      if (res.status === 401) { logout(); return null; }
+      return res;
+    }
+
+    async function loadOverview() {
+      const res = await apiFetch(`/api/owner/${restaurant.slug}/stats`);
+      if (!res) return;
+      const stats = await res.json();
+      document.getElementById('ownerStats').innerHTML = `
+        <div class="stat-card"><div class="number">${stats.todayOrders}</div><div class="label">Orders Today</div></div>
+        <div class="stat-card"><div class="number">$${stats.todayRevenue.toFixed(0)}</div><div class="label">Today's Revenue</div></div>
+        <div class="stat-card"><div class="number">${stats.totalOrders}</div><div class="label">Total Orders</div></div>
+        <div class="stat-card"><div class="number">$${stats.totalRevenue.toFixed(0)}</div><div class="label">Total Revenue</div></div>
+        <div class="stat-card"><div class="number">${stats.totalCustomers}</div><div class="label">Customers</div></div>
+        <div class="stat-card"><div class="number">$${stats.avgOrderValue.toFixed(2)}</div><div class="label">Avg Order</div></div>
+      `;
+      const ordersRes = await apiFetch(`/api/owner/${restaurant.slug}/orders`);
+      if (!ordersRes) return;
+      const orders = await ordersRes.json();
+      document.getElementById('recentOrders').innerHTML = orders.slice(0, 10).map(o => `
+        <div class="order-row">
+          <div class="id">${o.shortId}</div>
+          <div class="items">${o.items.map(i => `${i.name} x${i.qty}`).join(', ')}</div>
+          <div class="total">$${o.subtotal.toFixed(2)}</div>
+          <div class="status status-${o.status}">${o.status.replace(/_/g,' ')}</div>
+        </div>
+      `).join('') || '<p style="color:#64748b">No orders yet</p>';
+    }
+
+    async function loadMenu() {
+      const res = await apiFetch(`/api/owner/${restaurant.slug}/menu`);
+      if (!res) return;
+      const menu = await res.json();
+      document.getElementById('menuEditor').innerHTML = menu.categories.map((cat, ci) => `
+        <div class="menu-category">
+          <h4>${cat.emoji} ${cat.name} <button class="btn btn-sm btn-danger" onclick="deleteCategory(${ci})">Remove</button></h4>
+          ${cat.items.map((item, ii) => `
+            <div class="menu-item">
+              <span class="name">${item.name} <span style="color:#64748b;font-size:11px">${item.description || ''}</span></span>
+              <span class="price">$${item.price.toFixed(2)}</span>
+              <span style="color:${item.available !== false ? '#9303C5' : '#ef4444'};font-size:16px">${item.available !== false ? 'O' : 'X'}</span>
+              <button class="btn btn-sm btn-secondary" onclick="toggleItem(${ci},${ii})">${item.available !== false ? 'Disable' : 'Enable'}</button>
+              <button class="btn btn-sm btn-danger" onclick="deleteItem(${ci},${ii})">X</button>
+            </div>
+          `).join('')}
+          <div class="form-row" style="margin-top:10px">
+            <input id="newItem-${ci}-name" placeholder="Item name">
+            <input id="newItem-${ci}-price" placeholder="Price" type="number" step="0.01">
+          </div>
+          <div class="form-row full"><input id="newItem-${ci}-desc" placeholder="Description"></div>
+          <button class="btn btn-sm" onclick="addItem(${ci})" style="margin-top:4px">Add Item</button>
+        </div>
+      `).join('');
+    }
+
+    async function saveMenu(categories) {
+      await apiFetch(`/api/owner/${restaurant.slug}/menu`, {
+        method: 'PUT', body: JSON.stringify({ categories })
+      });
+      showToast('Menu saved!');
+      loadMenu();
+    }
+
+    async function addCategory() {
+      const name = document.getElementById('newCatName').value;
+      const emoji = document.getElementById('newCatEmoji').value || '🍽️';
+      if (!name) return;
+      const res = await apiFetch(`/api/owner/${restaurant.slug}/menu`);
+      const menu = await res.json();
+      menu.categories.push({ name, emoji, items: [] });
+      await saveMenu(menu.categories);
+      document.getElementById('newCatName').value = '';
+      document.getElementById('newCatEmoji').value = '';
+    }
+
+    async function deleteCategory(ci) {
+      if (!confirm('Delete this category and all its items?')) return;
+      const res = await apiFetch(`/api/owner/${restaurant.slug}/menu`);
+      const menu = await res.json();
+      menu.categories.splice(ci, 1);
+      await saveMenu(menu.categories);
+    }
+
+    async function addItem(ci) {
+      const name = document.getElementById(`newItem-${ci}-name`).value;
+      const price = parseFloat(document.getElementById(`newItem-${ci}-price`).value);
+      const desc = document.getElementById(`newItem-${ci}-desc`).value;
+      if (!name || isNaN(price)) return alert('Name and price required');
+      const res = await apiFetch(`/api/owner/${restaurant.slug}/menu`);
+      const menu = await res.json();
+      menu.categories[ci].items.push({ id: `${restaurant.id}-${Date.now()}`, name, price, description: desc || '', available: true });
+      await saveMenu(menu.categories);
+    }
+
+    async function deleteItem(ci, ii) {
+      if (!confirm('Remove this item?')) return;
+      const res = await apiFetch(`/api/owner/${restaurant.slug}/menu`);
+      const menu = await res.json();
+      menu.categories[ci].items.splice(ii, 1);
+      await saveMenu(menu.categories);
+    }
+
+    async function toggleItem(ci, ii) {
+      const res = await apiFetch(`/api/owner/${restaurant.slug}/menu`);
+      const menu = await res.json();
+      menu.categories[ci].items[ii].available = !menu.categories[ci].items[ii].available;
+      await saveMenu(menu.categories);
+    }
+
+    async function loadOrders() {
+      const res = await apiFetch(`/api/owner/${restaurant.slug}/orders`);
+      if (!res) return;
+      const orders = await res.json();
+      document.getElementById('allOrders').innerHTML = orders.map(o => `
+        <div class="order-row">
+          <div class="id">${o.shortId}</div>
+          <div class="items">${o.items.map(i => `${i.name} x${i.qty}`).join(', ')}${o.specialInstructions.length ? ` (${o.specialInstructions.join(', ')})` : ''}</div>
+          <div>${o.type === 'dine_in' ? 'Table ' + o.tableNumber : o.type}</div>
+          <div class="total">$${o.subtotal.toFixed(2)}</div>
+          <div class="status status-${o.status}">${o.status.replace(/_/g,' ')}</div>
+          <div style="font-size:11px;color:#64748b">${new Date(o.createdAt).toLocaleString()}</div>
+        </div>
+      `).join('') || '<p style="color:#64748b">No orders yet</p>';
+    }
+
+    async function loadQR() {
+      const tables = restaurant.tables || 10;
+      let html = '';
+      for (let i = 1; i <= tables; i++) {
+        html += `
+          <div class="qr-card">
+            <div class="table-num">Table ${i}</div>
+            <img src="/api/qr/${restaurant.slug}/${i}/image" alt="QR Code for Table ${i}" loading="lazy">
+            <a href="/table/${restaurant.slug}/${i}" target="_blank">Preview landing page</a>
+            <a href="/api/qr/${restaurant.slug}/${i}/image" download="table-${i}-qr.png">Download QR</a>
+          </div>
+        `;
+      }
+      document.getElementById('qrGrid').innerHTML = html;
+    }
+
+    function loadSettings() {
+      document.getElementById('setName').value = restaurant.name;
+      document.getElementById('setLogo').value = restaurant.logo;
+      document.getElementById('setAddress').value = restaurant.address || '';
+      document.getElementById('setHours').value = restaurant.businessHours || '';
+      document.getElementById('setReviewUrl').value = restaurant.googleReviewUrl || '';
+      document.getElementById('setPrepTime').value = restaurant.estimatedPrepTime || 20;
+      document.getElementById('setWelcome').value = restaurant.welcomeMessage || '';
+      document.getElementById('setDelivery').checked = restaurant.deliveryEnabled !== false;
+      document.getElementById('setPickup').checked = restaurant.pickupEnabled !== false;
+    }
+
+    async function saveSettings() {
+      const data = {
+        name: document.getElementById('setName').value,
+        logo: document.getElementById('setLogo').value,
+        address: document.getElementById('setAddress').value,
+        businessHours: document.getElementById('setHours').value,
+        googleReviewUrl: document.getElementById('setReviewUrl').value,
+        estimatedPrepTime: parseInt(document.getElementById('setPrepTime').value) || 20,
+        welcomeMessage: document.getElementById('setWelcome').value,
+        deliveryEnabled: document.getElementById('setDelivery').checked,
+        pickupEnabled: document.getElementById('setPickup').checked,
+      };
+      const res = await apiFetch(`/api/owner/${restaurant.slug}/settings`, {
+        method: 'PUT', body: JSON.stringify(data)
+      });
+      if (!res) return;
+      const result = await res.json();
+      restaurant = result.restaurant;
+      document.getElementById('dashTitle').textContent = `${restaurant.logo} ${restaurant.name}`;
+      showToast('Settings saved!');
+    }
+
+    async function loadReviews() {
+      const res = await apiFetch(`/api/owner/${restaurant.slug}/reviews`);
+      if (!res) return;
+      const data = await res.json();
+      const stats = data.stats;
+      const starsFull = '\u2605'.repeat(Math.round(stats.average));
+      const starsEmpty = '\u2606'.repeat(5 - Math.round(stats.average));
+      document.getElementById('reviewStats').innerHTML = `
+        <h3>Review Summary</h3>
+        <div style="display:flex;align-items:center;gap:16px;margin-top:12px">
+          <div style="text-align:center">
+            <div style="font-size:2.5rem;font-weight:700;color:#fbbf24">${stats.total > 0 ? stats.average.toFixed(1) : '-'}</div>
+            <div style="color:#fbbf24;font-size:1.2rem">${starsFull}${starsEmpty}</div>
+            <div style="color:#94a3b8;font-size:13px;margin-top:4px">${stats.total} review${stats.total !== 1 ? 's' : ''}</div>
+          </div>
+          <div style="flex:1">
+            ${[5,4,3,2,1].map(n => `
+              <div style="display:flex;align-items:center;gap:8px;font-size:12px;margin-bottom:4px">
+                <span style="width:16px">${n}\u2605</span>
+                <div style="flex:1;background:#02060E;border-radius:4px;height:8px;overflow:hidden">
+                  <div style="width:${stats.total > 0 ? (stats.distribution[n] / stats.total * 100) : 0}%;height:100%;background:#fbbf24;border-radius:4px"></div>
+                </div>
+                <span style="width:20px;color:#94a3b8">${stats.distribution[n] || 0}</span>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+        <div style="margin-top:16px">
+          <p style="color:#94a3b8;font-size:13px">Review page: <a href="/review/${restaurant.slug}" target="_blank" style="color:#9303C5">/review/${restaurant.slug}</a></p>
+        </div>
+      `;
+
+      document.getElementById('reviewList').innerHTML = data.reviews.length ? data.reviews.map(r => `
+        <div class="card" style="border-left:4px solid ${r.rating >= 4 ? '#9303C5' : r.rating >= 3 ? '#fbbf24' : '#ef4444'}">
+          <div style="display:flex;justify-content:space-between;align-items:center">
+            <div>
+              <strong>${r.name}</strong>
+              <span style="color:#fbbf24;margin-left:8px">${'\u2605'.repeat(r.rating)}${'\u2606'.repeat(5-r.rating)}</span>
+            </div>
+            <span style="color:#64748b;font-size:12px">${new Date(r.createdAt).toLocaleDateString()}</span>
+          </div>
+          ${r.orderId ? `<div style="color:#64748b;font-size:12px;margin-top:4px">Order: ${r.orderId}</div>` : ''}
+          ${r.comment ? `<p style="margin-top:8px;color:#94a3b8">${r.comment}</p>` : ''}
+          ${r.reply ? `
+            <div style="background:#02060E;padding:10px;border-radius:6px;margin-top:8px;border-left:3px solid #9303C5">
+              <div style="font-size:11px;color:#9303C5;font-weight:600">Your Reply</div>
+              <p style="font-size:13px;margin-top:4px">${r.reply}</p>
+            </div>
+          ` : `
+            <div style="margin-top:8px;display:flex;gap:8px" id="reply-form-${r.id}">
+              <input style="flex:1;padding:8px;font-size:13px" placeholder="Write a reply..." id="reply-text-${r.id}">
+              <button class="btn btn-sm" onclick="replyReview('${r.id}')">Reply</button>
+            </div>
+          `}
+        </div>
+      `).join('') : '<div class="card"><p style="color:#64748b">No reviews yet. Share your review link with customers!</p></div>';
+    }
+
+    async function replyReview(reviewId) {
+      const text = document.getElementById('reply-text-' + reviewId).value;
+      if (!text) return;
+      await apiFetch(`/api/owner/${restaurant.slug}/reviews/${reviewId}/reply`, {
+        method: 'POST', body: JSON.stringify({ reply: text })
+      });
+      showToast('Reply posted!');
+      loadReviews();
+    }
+
+    async function changePassword() {
+      const current = document.getElementById('currentPass').value;
+      const newP = document.getElementById('newPass').value;
+      const res = await apiFetch(`/api/owner/${restaurant.slug}/password`, {
+        method: 'PUT', body: JSON.stringify({ currentPassword: current, newPassword: newP })
+      });
+      if (!res) return;
+      const result = await res.json();
+      if (res.ok) {
+        showToast('Password changed!');
+        document.getElementById('currentPass').value = '';
+        document.getElementById('newPass').value = '';
+        document.getElementById('passError').textContent = '';
+      } else {
+        document.getElementById('passError').textContent = result.error;
+      }
+    }
+  </script>
+</body>
+</html>
