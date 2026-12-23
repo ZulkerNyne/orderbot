@@ -50,6 +50,8 @@
     .bob-right { animation: gentleBobRight 6.5s ease-in-out infinite; }
     @media (max-width: 640px) { .bob-left, .bob-right { animation: none; transform: none; } }
     .sketch-input { background-color: #F5F0E8; border: 2px solid #0F2167; border-radius: 14px; color: #0F2167; transition: background-color 0.15s ease, box-shadow 0.15s ease; }
+    .hide-scrollbar::-webkit-scrollbar { display: none; }
+
     .sketch-input:focus { outline: none; background-color: #FFFFFF; box-shadow: 3px 3px 0px #6B9BE8; }
   </style>
 </head>
@@ -129,7 +131,7 @@
               <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-paper-100 border border-plum/60 text-plum">Table 07</span>
             </div>
             <!-- Category tabs -->
-            <div class="flex gap-1.5 mb-2.5 overflow-x-auto px-1">
+            <div class="flex gap-1.5 mb-2.5 overflow-x-auto px-1 hide-scrollbar" style="scrollbar-width:none;-ms-overflow-style:none">
               <span class="px-3 py-1 rounded-full bg-plum text-paper-50 border border-plum text-[10px] font-bold whitespace-nowrap">🍔 Burgers</span>
               <span class="px-3 py-1 rounded-full bg-paper-100 text-plum border border-plum/70 text-[10px] font-bold whitespace-nowrap">🥙 Wraps</span>
               <span class="px-3 py-1 rounded-full bg-paper-100 text-plum border border-plum/70 text-[10px] font-bold whitespace-nowrap">🥤 Drinks</span>
