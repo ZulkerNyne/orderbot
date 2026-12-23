@@ -321,15 +321,30 @@ app.post('/api/simulate/:slug', simulatorLimiter, (req, res) => {
 });
 
 // ══════════════════════════════════════
-// KITCHEN API
+// KITCHEN API (PIN protected)
 // ══════════════════════════════════════
-app.get('/api/kitchen/:slug/orders', (req, res) => {
+app.post('/api/kitchen/:slug/login', authLimiter, (req, res) => {
+  const restaurant = db.getRestaurantBySlug(req.params.slug);
+  if (!restaurant) return res.status(404).json({ error: 'Not found' });
+  const { pin } = req.body;
+  if (!pin || pin !== restaurant.kitchenPin) return res.status(401).json({ error: 'Invalid PIN' });
+  const token = signToken({ role: 'kitchen', restaurantId: restaurant.id, slug: restaurant.slug });
+  res.json({ token });
+});
+
+function requireKitchenOrOwner(req, res, next) {
+  if (req.user && (req.user.role === 'kitchen' || req.user.role === 'owner') && req.user.slug === req.params.slug) return next();
+  res.status(403).json({ error: 'Forbidden' });
+}
+
+app.get('/api/kitchen/:slug/orders', verifyToken, requireKitchenOrOwner, (req, res) => {
   const restaurant = db.getRestaurantBySlug(req.params.slug);
   if (!restaurant) return res.status(404).json({ error: 'Not found' });
   res.json(db.getRestaurantOrders(restaurant.id));
 });
 
-app.post('/api/orders/:id/status', (req, res) => {
+app.post('/api/orders/:id/status', verifyToken, (req, res) => {
+  if (!req.user || !['kitchen', 'owner', 'admin'].includes(req.user.role)) return res.status(403).json({ error: 'Forbidden' });
   const { status } = req.body;
   const validStatuses = ['confirmed', 'preparing', 'ready', 'out_for_delivery', 'delivered', 'picked_up', 'served', 'cancelled'];
   if (!validStatuses.includes(status)) return res.status(400).json({ error: 'Invalid status' });

@@ -95,11 +95,13 @@
 <body>
   <div class="login-screen" id="loginScreen">
     <div class="login-card">
-      <h1>Kitchen Dashboard</h1>
+      <div style="font-size:2rem;margin-bottom:8px">🔒</div>
+      <h1>Kitchen Display</h1>
       <p style="color:var(--plum-muted);margin-bottom:1rem;font-weight:600" id="loginRestName"></p>
-      <input type="password" id="kitchenPin" placeholder="PIN" maxlength="6" onkeydown="if(event.key==='Enter')kitchenLogin()">
+      <input type="password" id="kitchenPin" placeholder="Enter kitchen PIN" maxlength="6" onkeydown="if(event.key==='Enter')kitchenLogin()">
       <button onclick="kitchenLogin()">Enter Kitchen</button>
       <div class="error" id="loginError"></div>
+      <p style="color:var(--plum-muted);font-size:11px;margin-top:16px">Secured by OrderBot · Ask owner for PIN</p>
     </div>
   </div>
 
@@ -138,19 +140,52 @@
     let ws = null;
     let chatOpen = false;
     let lastHandoffPhone = null;
+    let kitchenToken = null;
 
-    fetch(`/api/restaurant/${slug}`).then(r => r.json()).then(r => {
-      restaurant = r;
-      document.getElementById('loginRestName').textContent = r.name;
-      document.getElementById('navbar').innerHTML = `
-        <a href="/order/${slug}">Order</a>
-        <a href="/kitchen/${slug}" class="active">Kitchen</a>
-        <a href="/owner/${slug}">Owner</a>
-      `;
-      enterKitchen();
+    fetch(`/api/restaurant/${slug}`).then(r => r.ok ? r.json() : null).then(r => {
+      if (r) {
+        restaurant = r;
+        document.getElementById('loginRestName').textContent = r.name;
+        document.getElementById('navbar').innerHTML = `
+          <a href="/menu/${slug}">Menu</a>
+          <a href="/kitchen/${slug}" class="active">Kitchen</a>
+          <a href="/owner/${slug}">Owner</a>
+        `;
+        const saved = localStorage.getItem('kitchenToken_' + slug);
+        if (saved) { kitchenToken = saved; autoKitchenLogin(); }
+      } else {
+        document.getElementById('loginRestName').textContent = 'Restaurant not found';
+      }
     }).catch(() => { document.getElementById('loginRestName').textContent = 'Restaurant not found'; });
 
-    function kitchenLogin() { enterKitchen(); }
+    async function autoKitchenLogin() {
+      try {
+        const res = await fetch(`/api/kitchen/${slug}/orders`, { headers: { 'Authorization': `Bearer ${kitchenToken}` } });
+        if (res.ok) { enterKitchen(); }
+        else { localStorage.removeItem('kitchenToken_' + slug); kitchenToken = null; }
+      } catch { localStorage.removeItem('kitchenToken_' + slug); kitchenToken = null; }
+    }
+
+    async function kitchenLogin() {
+      const pin = document.getElementById('kitchenPin').value;
+      if (!pin) { document.getElementById('loginError').textContent = 'Enter the PIN'; return; }
+      try {
+        const res = await fetch(`/api/kitchen/${slug}/login`, {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ pin })
+        });
+        const data = await res.json();
+        if (res.ok) {
+          kitchenToken = data.token;
+          localStorage.setItem('kitchenToken_' + slug, kitchenToken);
+          enterKitchen();
+        } else {
+          document.getElementById('loginError').textContent = data.error || 'Invalid PIN';
+        }
+      } catch {
+        document.getElementById('loginError').textContent = 'Connection error';
+      }
+    }
 
     function enterKitchen() {
       document.getElementById('loginScreen').style.display = 'none';
@@ -161,8 +196,15 @@
     }
 
     async function loadOrders() {
-      const data = await (await fetch(`/api/kitchen/${slug}/orders`)).json();
-      orders = data;
+      const res = await fetch(`/api/kitchen/${slug}/orders`, { headers: { 'Authorization': `Bearer ${kitchenToken}` } });
+      if (res.status === 401 || res.status === 403) {
+        localStorage.removeItem('kitchenToken_' + slug);
+        kitchenToken = null;
+        document.getElementById('loginScreen').style.display = 'flex';
+        document.getElementById('dashboard').style.display = 'none';
+        return;
+      }
+      orders = await res.json();
       renderOrders();
     }
 
@@ -207,7 +249,7 @@
     }
 
     async function updateStatus(id, status) {
-      await fetch(`/api/orders/${id}/status`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ status }) });
+      await fetch(`/api/orders/${id}/status`, { method: 'POST', headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${kitchenToken}` }, body: JSON.stringify({ status }) });
       loadOrders();
     }
 

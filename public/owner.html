@@ -74,11 +74,14 @@
 <body>
   <div class="login-screen" id="loginScreen">
     <div class="login-card">
-      <h1>Owner Dashboard</h1>
-      <input type="text" id="loginSlug" placeholder="Your restaurant slug">
-      <input type="password" id="loginPass" placeholder="Password" onkeydown="if(event.key==='Enter')ownerLogin()">
-      <button onclick="ownerLogin()">Login</button>
+      <div style="font-size:2rem;margin-bottom:8px">🔒</div>
+      <h1 style="font-family:'Fredoka',sans-serif">Owner Dashboard</h1>
+      <p id="loginRestName" style="color:#6D5764;font-size:14px;margin-bottom:16px"></p>
+      <input type="text" id="loginSlug" placeholder="Restaurant ID" style="display:none">
+      <input type="password" id="loginPass" placeholder="Enter your password" onkeydown="if(event.key==='Enter')ownerLogin()">
+      <button onclick="ownerLogin()">Sign In</button>
       <div class="error" id="loginError"></div>
+      <p style="color:#9A8692;font-size:11px;margin-top:16px">Secured by OrderBot · Contact admin if locked out</p>
     </div>
   </div>
 
@@ -168,8 +171,14 @@
 
     if (pathSlug && pathSlug !== 'owner') {
       document.getElementById('loginSlug').value = pathSlug;
+      fetch(`/api/restaurant/${pathSlug}`).then(r => r.ok ? r.json() : null).then(r => {
+        if (r) document.getElementById('loginRestName').textContent = r.name;
+        else document.getElementById('loginRestName').textContent = 'Restaurant not found';
+      }).catch(() => {});
       const saved = localStorage.getItem('ownerToken_' + pathSlug);
       if (saved) { token = saved; autoLogin(pathSlug); }
+    } else {
+      document.getElementById('loginSlug').style.display = 'block';
     }
 
     function authHeaders() {
