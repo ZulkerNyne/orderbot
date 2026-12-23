@@ -380,6 +380,45 @@ app.post('/api/reply', (req, res) => {
   res.json({ sent: true });
 });
 
+app.post('/api/call-server/:slug', orderLimiter, (req, res) => {
+  const restaurant = db.getRestaurantBySlug(req.params.slug);
+  if (!restaurant) return res.status(404).json({ error: 'Not found' });
+  const { tableNumber, request } = req.body;
+  const cleanTable = sanitize(String(tableNumber || '').slice(0, 10));
+  const cleanRequest = sanitize(String(request || 'Need assistance').slice(0, 200));
+  broadcastToKitchen(restaurant.id, {
+    type: 'call_server',
+    tableNumber: cleanTable,
+    request: cleanRequest,
+    time: new Date().toISOString()
+  });
+  res.json({ success: true });
+});
+
+app.get('/api/restaurant/:slug/upsells', (req, res) => {
+  const restaurant = db.getRestaurantBySlug(req.params.slug);
+  if (!restaurant) return res.status(404).json({ error: 'Not found' });
+  const menuData = db.getMenu(restaurant.id);
+  if (!menuData || !menuData.categories) return res.json({ suggestions: [] });
+  const drinks = [];
+  const sides = [];
+  for (const cat of menuData.categories) {
+    const lowerName = cat.name.toLowerCase();
+    for (const item of cat.items) {
+      if (item.available === false) continue;
+      const price = item.sizes && item.sizes.length > 0 ? item.sizes[0].price : item.price;
+      if (lowerName.includes('drink') || lowerName.includes('beverage') || lowerName.includes('juice') || lowerName.includes('shake') || lowerName.includes('smoothie')) {
+        drinks.push({ id: item.id, name: item.name, price, emoji: cat.emoji || '🥤', image: item.image || null });
+      } else if (lowerName.includes('side') || lowerName.includes('dessert') || lowerName.includes('snack') || lowerName.includes('pastry') || lowerName.includes('bakery')) {
+        sides.push({ id: item.id, name: item.name, price, emoji: cat.emoji || '🍟', image: item.image || null });
+      }
+    }
+  }
+  const shuffle = arr => arr.sort(() => Math.random() - 0.5);
+  const suggestions = [...shuffle(drinks).slice(0, 2), ...shuffle(sides).slice(0, 2)].slice(0, 3);
+  res.json({ suggestions });
+});
+
 // ══════════════════════════════════════
 // RESTAURANT OWNER API (JWT protected)
 // ══════════════════════════════════════

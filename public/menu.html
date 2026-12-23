@@ -237,6 +237,61 @@
 
     .empty-menu { text-align: center; padding: 60px 20px; color: #7A88B0; }
     .empty-menu h2 { font-family: 'Fredoka', sans-serif; margin-bottom: 8px; }
+
+    /* Call Server FAB */
+    .call-server-fab {
+      position: fixed; bottom: 70px; right: 16px; z-index: 58;
+      width: 52px; height: 52px; border-radius: 50%; background: #3B6CE7; color: #FFFFFF;
+      border: 2px solid #0F2167; box-shadow: 3px 4px 0 #0F2167;
+      display: flex; align-items: center; justify-content: center; cursor: pointer;
+      font-size: 1.4rem; transition: transform 0.15s;
+    }
+    .call-server-fab:hover { transform: scale(1.1); }
+    .cart-bar.show ~ .call-server-fab { bottom: 70px; }
+
+    /* Call Server modal */
+    .call-modal { display: none; position: fixed; inset: 0; background: rgba(15,33,103,0.5); z-index: 250; align-items: center; justify-content: center; }
+    .call-modal.open { display: flex; }
+    .call-modal-box {
+      background: #FFFFFF; border: 2px solid #0F2167; border-radius: 22px; padding: 24px; width: 90%; max-width: 360px;
+      box-shadow: 6px 8px 0 #0F2167; text-align: center;
+    }
+    .call-modal-title { font-family: 'Fredoka', sans-serif; font-size: 1.3rem; margin-bottom: 16px; }
+    .call-options { display: flex; flex-direction: column; gap: 10px; }
+    .call-option {
+      padding: 14px; border: 2px solid #0F2167; border-radius: 14px; background: #F5F0E8;
+      font-weight: 600; cursor: pointer; font-size: 0.95rem; transition: all 0.15s; font-family: inherit;
+    }
+    .call-option:hover { background: #0F2167; color: #FFFFFF; }
+    .call-cancel { margin-top: 8px; background: none; border: none; color: #7A88B0; font-weight: 600; cursor: pointer; font-size: 0.9rem; font-family: inherit; }
+
+    /* Upsell section */
+    .upsell-section { margin-top: 16px; padding: 16px; background: #D4E0F7; border: 2px solid #0F2167; border-radius: 18px; }
+    .upsell-title { font-family: 'Fredoka', sans-serif; font-size: 1rem; font-weight: 600; margin-bottom: 10px; display: flex; align-items: center; gap: 6px; }
+    .upsell-items { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 4px; }
+    .upsell-items::-webkit-scrollbar { display: none; }
+    .upsell-card {
+      flex-shrink: 0; background: #FFFFFF; border: 2px solid #0F2167; border-radius: 14px; padding: 10px 14px;
+      display: flex; align-items: center; gap: 10px; cursor: pointer; transition: all 0.15s; min-width: 160px;
+    }
+    .upsell-card:hover { background: #0F2167; color: #FFFFFF; }
+    .upsell-card:hover .upsell-price { color: #D4E0F7; }
+    .upsell-emoji { font-size: 1.5rem; }
+    .upsell-info { flex: 1; }
+    .upsell-name { font-weight: 700; font-size: 0.85rem; line-height: 1.2; }
+    .upsell-price { font-family: 'Fredoka', sans-serif; font-size: 0.85rem; color: #3B6CE7; font-weight: 600; }
+
+    /* Google review link */
+    .google-review-link {
+      display: inline-flex; align-items: center; gap: 6px; margin-top: 12px; padding: 10px 20px;
+      background: #FFFFFF; border: 2px solid #0F2167; border-radius: 9999px; color: #0F2167;
+      text-decoration: none; font-weight: 700; font-size: 0.9rem; box-shadow: 3px 3px 0 #0F2167;
+      transition: transform 0.15s;
+    }
+    .google-review-link:hover { transform: translateY(-2px); }
+
+    /* Customer info required */
+    .required-star { color: #E6755D; }
   </style>
 </head>
 <body>
@@ -324,14 +379,19 @@
         <div id="deliveryFields" style="display:none">
           <div class="checkout-field"><label>Delivery Address</label><input type="text" id="addressInput" placeholder="123 Main St, City"></div>
         </div>
-        <div class="checkout-field"><label>Your Name</label><input type="text" id="nameInput" placeholder="Your name"></div>
-        <div class="checkout-field"><label>Phone Number</label><input type="tel" id="phoneInput" placeholder="(555) 123-4567"></div>
+        <div class="checkout-field"><label>Your Name <span class="required-star">*</span></label><input type="text" id="nameInput" placeholder="Your name" required></div>
+        <div class="checkout-field"><label>Phone Number <span style="font-size:0.75rem;color:#7A88B0">(for order updates)</span></label><input type="tel" id="phoneInput" placeholder="(555) 123-4567"></div>
 
         <div style="font-family:'Fredoka',sans-serif;font-size:1.1rem;font-weight:600;margin:16px 0 12px">Payment</div>
         <div class="type-btns">
           <div class="type-btn active" data-pay="cash" onclick="setPayment('cash',this)">Cash</div>
           <div class="type-btn" data-pay="card" onclick="setPayment('card',this)">Card</div>
         </div>
+      </div>
+
+      <div class="upsell-section" id="upsellSection" style="display:none">
+        <div class="upsell-title">✨ Add something extra?</div>
+        <div class="upsell-items" id="upsellItems"></div>
       </div>
 
       <button class="checkout-btn" id="checkoutBtn" onclick="handleCheckout()">Place Order</button>
@@ -375,10 +435,29 @@
       </div>
       <textarea class="review-comment" id="reviewComment" placeholder="Tell us about your experience..." rows="2"></textarea>
       <button class="review-submit" onclick="submitReview()">Submit Review</button>
-      <div class="review-thanks" id="reviewThanks">Thank you for your review!</div>
+      <div class="review-thanks" id="reviewThanks">Thank you for your review!
+        <a class="google-review-link" id="googleReviewLink" href="#" target="_blank" style="display:none">⭐ Leave a Google Review too</a>
+      </div>
     </div>
 
     <button class="done-btn" onclick="goBack()" style="margin-top:16px">Order Again</button>
+  </div>
+
+  <!-- Call Server FAB -->
+  <button class="call-server-fab" id="callServerFab" onclick="openCallServer()" title="Call Server" style="display:none">🔔</button>
+
+  <!-- Call Server Modal -->
+  <div class="call-modal" id="callModal">
+    <div class="call-modal-box">
+      <div class="call-modal-title">How can we help?</div>
+      <div class="call-options">
+        <button class="call-option" onclick="sendCallServer('Call Server')">🙋 Call a Server</button>
+        <button class="call-option" onclick="sendCallServer('Ask for Bill')">🧾 Ask for the Bill</button>
+        <button class="call-option" onclick="sendCallServer('Need Water')">💧 Need Water</button>
+        <button class="call-option" onclick="sendCallServer('Need Help')">❓ Need Help</button>
+      </div>
+      <button class="call-cancel" onclick="closeCallServer()">Cancel</button>
+    </div>
   </div>
 
   <div class="nav-bar" id="navbar"></div>
@@ -426,6 +505,7 @@
       if (!menu.length) { document.getElementById('emptyMenu').style.display = 'block'; return; }
       renderCategories();
       renderMenu();
+      if (tableNum) document.getElementById('callServerFab').style.display = 'flex';
     }
 
     function renderCategories() {
@@ -693,6 +773,14 @@
         checkoutOpen = true;
         document.getElementById('checkoutSheet').classList.add('open');
         document.getElementById('checkoutBtn').textContent = 'Confirm Order';
+        loadUpsells();
+        return;
+      }
+
+      const customerName = document.getElementById('nameInput').value.trim();
+      if (!customerName) {
+        showToast('Please enter your name');
+        document.getElementById('nameInput').focus();
         return;
       }
 
@@ -843,12 +931,13 @@
       try {
         await fetch(`/api/reviews/${slug}`, {
           method: 'POST', headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ rating: reviewRating, comment, name: 'Guest' })
+          body: JSON.stringify({ rating: reviewRating, comment, name: document.getElementById('nameInput').value.trim() || 'Guest', orderId: currentOrderId })
         });
         document.getElementById('reviewStars').style.display = 'none';
         document.querySelector('.review-comment').style.display = 'none';
         document.querySelector('.review-submit').style.display = 'none';
         document.getElementById('reviewThanks').style.display = 'block';
+        showGoogleReviewLink();
       } catch {
         showToast('Could not submit review');
       }
@@ -858,6 +947,70 @@
       const t = document.getElementById('toast');
       t.textContent = msg; t.style.display = 'block';
       setTimeout(() => t.style.display = 'none', 2500);
+    }
+
+    // ── Call Server ──
+    function openCallServer() {
+      document.getElementById('callModal').classList.add('open');
+    }
+    function closeCallServer() {
+      document.getElementById('callModal').classList.remove('open');
+    }
+    async function sendCallServer(request) {
+      closeCallServer();
+      try {
+        await fetch(`/api/call-server/${slug}`, {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ tableNumber: tableNum || 'Unknown', request })
+        });
+        showToast(`${request} — staff notified!`);
+      } catch {
+        showToast('Could not reach staff');
+      }
+    }
+    document.getElementById('callModal').addEventListener('click', e => { if (e.target === e.currentTarget) closeCallServer(); });
+
+    // ── Upselling ──
+    async function loadUpsells() {
+      try {
+        const res = await fetch(`/api/restaurant/${slug}/upsells`);
+        const data = await res.json();
+        if (!data.suggestions || !data.suggestions.length) return;
+        const cartIds = cart.map(c => c.id);
+        const filtered = data.suggestions.filter(s => !cartIds.includes(s.id));
+        if (!filtered.length) return;
+        document.getElementById('upsellItems').innerHTML = filtered.map(s => `
+          <div class="upsell-card" onclick="quickAddUpsell('${s.id}', '${s.name.replace(/'/g, "\\'")}', ${s.price})">
+            <span class="upsell-emoji">${s.emoji}</span>
+            <div class="upsell-info">
+              <div class="upsell-name">${s.name}</div>
+              <div class="upsell-price">+$${s.price.toFixed(2)}</div>
+            </div>
+          </div>
+        `).join('');
+        document.getElementById('upsellSection').style.display = 'block';
+      } catch {}
+    }
+
+    function quickAddUpsell(id, name, price) {
+      const existing = cart.find(c => c.id === id && !c.note);
+      if (existing) { existing.qty++; }
+      else { cart.push({ id, cartKey: id, name, price, qty: 1, note: '' }); }
+      updateCartBar();
+      renderCartItems();
+      showToast(`${name} added!`);
+      const card = event.currentTarget;
+      card.style.opacity = '0.4';
+      card.style.pointerEvents = 'none';
+    }
+
+    // ── Google Review ──
+    function showGoogleReviewLink() {
+      if (restaurant && restaurant.googleReviewUrl) {
+        const link = document.getElementById('googleReviewLink');
+        link.href = restaurant.googleReviewUrl;
+        link.style.display = 'inline-flex';
+      }
     }
 
     // Close modals on overlay click
