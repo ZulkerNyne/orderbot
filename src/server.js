@@ -12,6 +12,7 @@ const multer = require('multer');
 const sharp = require('sharp');
 const { S3Client, PutObjectCommand, DeleteObjectCommand } = require('@aws-sdk/client-s3');
 
+const bcrypt = require('bcryptjs');
 const db = require('./db');
 const agent = require('./services/ai-agent');
 
@@ -141,6 +142,17 @@ app.post('/api/stripe/webhook', express.raw({ type: 'application/json' }), (req,
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
+// CSRF protection: state-changing API requests must send JSON content-type
+app.use('/api', (req, res, next) => {
+  if (['POST', 'PUT', 'PATCH', 'DELETE'].includes(req.method)) {
+    const ct = req.headers['content-type'] || '';
+    if (!ct.includes('application/json')) {
+      return res.status(415).json({ error: 'Content-Type must be application/json' });
+    }
+  }
+  next();
+});
+
 app.get('/', (req, res) => res.sendFile(path.join(__dirname, '..', 'public', 'landing.html')));
 
 app.use(express.static(path.join(__dirname, '..', 'public')));
@@ -214,15 +226,15 @@ function broadcastToCustomer(orderId, data) {
 }
 
 // ── Seed demo restaurant ──
-function ensureDemoRestaurant() {
+async function ensureDemoRestaurant() {
   if (db.getAllRestaurants().length === 0) {
     const r = db.createRestaurant({
       name: 'BurgerBot Kitchen',
       slug: 'burgerbot',
       ownerName: 'Demo Owner',
       ownerEmail: 'owner@burgerbot.com',
-      ownerPassword: 'demo123',
-      kitchenPin: '1234',
+      ownerPassword: await bcrypt.hash('demo123', 10),
+      kitchenPin: await bcrypt.hash('1234', 10),
       logo: '🍔',
       tables: 15,
       googleReviewUrl: 'https://g.page/review',
@@ -323,11 +335,18 @@ app.post('/api/simulate/:slug', simulatorLimiter, (req, res) => {
 // ══════════════════════════════════════
 // KITCHEN API (PIN protected)
 // ══════════════════════════════════════
-app.post('/api/kitchen/:slug/login', authLimiter, (req, res) => {
+app.post('/api/kitchen/:slug/login', authLimiter, async (req, res) => {
   const restaurant = db.getRestaurantBySlug(req.params.slug);
   if (!restaurant) return res.status(404).json({ error: 'Not found' });
   const { pin } = req.body;
-  if (!pin || pin !== restaurant.kitchenPin) return res.status(401).json({ error: 'Invalid PIN' });
+  if (!pin) return res.status(401).json({ error: 'Invalid PIN' });
+  const match = restaurant.kitchenPin.startsWith('$2')
+    ? await bcrypt.compare(pin, restaurant.kitchenPin)
+    : pin === restaurant.kitchenPin;
+  if (!match) return res.status(401).json({ error: 'Invalid PIN' });
+  if (!restaurant.kitchenPin.startsWith('$2')) {
+    db.updateRestaurant(restaurant.id, { kitchenPin: await bcrypt.hash(pin, 10) });
+  }
   const token = signToken({ role: 'kitchen', restaurantId: restaurant.id, slug: restaurant.slug });
   res.json({ token });
 });
@@ -364,11 +383,16 @@ app.post('/api/reply', (req, res) => {
 // ══════════════════════════════════════
 // RESTAURANT OWNER API (JWT protected)
 // ══════════════════════════════════════
-app.post('/api/owner/login', (req, res) => {
+app.post('/api/owner/login', async (req, res) => {
   const { slug, password } = req.body;
   const restaurant = db.getRestaurantBySlug(slug);
-  if (!restaurant || restaurant.ownerPassword !== password) {
-    return res.status(401).json({ error: 'Invalid credentials' });
+  if (!restaurant) return res.status(401).json({ error: 'Invalid credentials' });
+  const match = restaurant.ownerPassword.startsWith('$2')
+    ? await bcrypt.compare(password, restaurant.ownerPassword)
+    : password === restaurant.ownerPassword;
+  if (!match) return res.status(401).json({ error: 'Invalid credentials' });
+  if (!restaurant.ownerPassword.startsWith('$2')) {
+    db.updateRestaurant(restaurant.id, { ownerPassword: await bcrypt.hash(password, 10) });
   }
   const token = signToken({ role: 'owner', restaurantId: restaurant.id, slug: restaurant.slug });
   res.json({ token, restaurant: sanitizeRestaurant(restaurant) });
@@ -450,23 +474,27 @@ app.post('/api/owner/:slug/menu/upload-image', verifyToken, requireOwner, upload
   }
 });
 
-app.put('/api/owner/:slug/settings', verifyToken, requireOwner, (req, res) => {
+app.put('/api/owner/:slug/settings', verifyToken, requireOwner, async (req, res) => {
   const restaurant = db.getRestaurantBySlug(req.params.slug);
   if (!restaurant) return res.status(404).json({ error: 'Not found' });
   const allowed = ['name', 'welcomeMessage', 'googleReviewUrl', 'currency', 'estimatedPrepTime', 'deliveryEnabled', 'pickupEnabled', 'primaryColor', 'logo', 'address', 'businessHours', 'tables', 'kitchenPin'];
   const update = {};
   for (const key of allowed) { if (req.body[key] !== undefined) update[key] = req.body[key]; }
+  if (update.kitchenPin) update.kitchenPin = await bcrypt.hash(update.kitchenPin, 10);
   db.updateRestaurant(restaurant.id, update);
   res.json({ success: true, restaurant: sanitizeRestaurant(db.getRestaurant(restaurant.id)) });
 });
 
-app.put('/api/owner/:slug/password', verifyToken, requireOwner, (req, res) => {
+app.put('/api/owner/:slug/password', verifyToken, requireOwner, async (req, res) => {
   const restaurant = db.getRestaurantBySlug(req.params.slug);
   if (!restaurant) return res.status(404).json({ error: 'Not found' });
   const { currentPassword, newPassword } = req.body;
-  if (restaurant.ownerPassword !== currentPassword) return res.status(401).json({ error: 'Current password is wrong' });
+  const match = restaurant.ownerPassword.startsWith('$2')
+    ? await bcrypt.compare(currentPassword, restaurant.ownerPassword)
+    : currentPassword === restaurant.ownerPassword;
+  if (!match) return res.status(401).json({ error: 'Current password is wrong' });
   if (!newPassword || newPassword.length < 6) return res.status(400).json({ error: 'New password must be at least 6 characters' });
-  db.updateRestaurant(restaurant.id, { ownerPassword: newPassword });
+  db.updateRestaurant(restaurant.id, { ownerPassword: await bcrypt.hash(newPassword, 10) });
   res.json({ success: true });
 });
 
@@ -503,11 +531,14 @@ app.get('/api/admin/restaurants', verifyToken, requireAdmin, (req, res) => {
   })));
 });
 
-app.post('/api/admin/restaurants', verifyToken, requireAdmin, (req, res) => {
+app.post('/api/admin/restaurants', verifyToken, requireAdmin, async (req, res) => {
   const { name, slug } = req.body;
   if (!name) return res.status(400).json({ error: 'Restaurant name is required' });
   if (slug && db.getRestaurantBySlug(slug)) return res.status(409).json({ error: 'That slug is already taken' });
-  const restaurant = db.createRestaurant(req.body);
+  const data = { ...req.body };
+  if (data.ownerPassword) data.ownerPassword = await bcrypt.hash(data.ownerPassword, 10);
+  if (data.kitchenPin) data.kitchenPin = await bcrypt.hash(data.kitchenPin, 10);
+  const restaurant = db.createRestaurant(data);
   res.json(sanitizeRestaurant(restaurant));
 });
 
@@ -620,7 +651,7 @@ app.get('/pay/:slug', (req, res) => {
   const name = restaurant ? restaurant.name : 'Restaurant';
   const logo = restaurant ? restaurant.logo : '🍔';
   res.send(`<!DOCTYPE html><html><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Pay — ${name}</title>
-<style>*{margin:0;padding:0;box-sizing:border-box}body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:#f0f2f5;min-height:100vh;display:flex;align-items:center;justify-content:center}.card{background:white;padding:2rem;border-radius:16px;box-shadow:0 2px 16px rgba(0,0,0,.1);max-width:400px;width:90%;text-align:center}h2{margin-bottom:.5rem}.amount{font-size:2rem;font-weight:700;color:#E6755D;margin:1rem 0}.btn{background:#31212B;color:white;border:none;padding:1rem 2rem;border-radius:12px;font-size:1.1rem;cursor:pointer;width:100%;margin-top:1rem;font-weight:600}.btn:hover{background:#4B3643}.success{display:none}.success h2{color:#E6755D}</style></head><body>
+<style>*{margin:0;padding:0;box-sizing:border-box}body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:#f0f2f5;min-height:100vh;display:flex;align-items:center;justify-content:center}.card{background:white;padding:2rem;border-radius:16px;box-shadow:0 2px 16px rgba(0,0,0,.1);max-width:400px;width:90%;text-align:center}h2{margin-bottom:.5rem}.amount{font-size:2rem;font-weight:700;color:#3B6CE7;margin:1rem 0}.btn{background:#0F2167;color:white;border:none;padding:1rem 2rem;border-radius:12px;font-size:1.1rem;cursor:pointer;width:100%;margin-top:1rem;font-weight:600}.btn:hover{background:#1A3080}.success{display:none}.success h2{color:#3B6CE7}</style></head><body>
 <div class="card" id="p"><h2>${logo} ${name}</h2><p>Secure Payment</p><div class="amount">$${parseFloat(amount||0).toFixed(2)}</div><button class="btn" onclick="pay()">Pay Now</button><p style="margin-top:1rem;color:#666;font-size:.85rem">Secured by Stripe</p></div>
 <div class="card success" id="s"><h2>Payment Successful!</h2><p style="margin-top:1rem">Return to WhatsApp — your confirmation is on its way!</p></div>
 <script>async function pay(){document.getElementById('p').style.display='none';document.getElementById('s').style.display='block';await fetch('/api/payment-complete/${req.params.slug}',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({phone:'${phone}'})})}</script></body></html>`);
@@ -639,7 +670,7 @@ app.post('/api/payment-complete/:slug', (req, res) => {
 
 app.get('/payment-success', (req, res) => {
   res.send(`<!DOCTYPE html><html><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Payment Success</title>
-<style>*{margin:0;padding:0;box-sizing:border-box}body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:#F6F2EE;color:white;min-height:100vh;display:flex;align-items:center;justify-content:center;text-align:center}.card{padding:2rem}h1{color:#E6755D;font-size:2rem;margin-bottom:1rem}p{color:#6D5764;font-size:1.1rem}</style></head><body>
+<style>*{margin:0;padding:0;box-sizing:border-box}body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:#F5F0E8;color:white;min-height:100vh;display:flex;align-items:center;justify-content:center;text-align:center}.card{padding:2rem}h1{color:#3B6CE7;font-size:2rem;margin-bottom:1rem}p{color:#4A5A8C;font-size:1.1rem}</style></head><body>
 <div class="card"><h1>Payment Successful!</h1><p>Your order has been confirmed. Check WhatsApp for your order details and live updates.</p></div></body></html>`);
 });
 
@@ -724,15 +755,15 @@ app.get('/table/:slug/:tableNum', (req, res) => {
 
   res.send(`<!DOCTYPE html><html><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${restaurant.name} — Table ${table}</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
-<style>*{margin:0;padding:0;box-sizing:border-box}body{font-family:'DM Sans',system-ui,sans-serif;background:#F6F2EE;min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#31212B;padding:20px}
-.logo{font-size:4rem;margin-bottom:12px}.title{font-family:'Fredoka',sans-serif;font-size:1.8rem;font-weight:700;margin-bottom:4px}.table-badge{background:#E3ECDA;border:2px solid #31212B;border-radius:9999px;padding:6px 20px;font-size:.9rem;color:#31212B;margin:12px 0 16px;font-weight:600}
+<style>*{margin:0;padding:0;box-sizing:border-box}body{font-family:'DM Sans',system-ui,sans-serif;background:#F5F0E8;min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#0F2167;padding:20px}
+.logo{font-size:4rem;margin-bottom:12px}.title{font-family:'Fredoka',sans-serif;font-size:1.8rem;font-weight:700;margin-bottom:4px}.table-badge{background:#D4E0F7;border:2px solid #0F2167;border-radius:9999px;padding:6px 20px;font-size:.9rem;color:#0F2167;margin:12px 0 16px;font-weight:600}
 .rating{color:#CFA544;font-size:.9rem;margin-bottom:24px}
-.btn{display:flex;align-items:center;gap:12px;padding:16px 28px;border:2px solid #31212B;border-radius:22px 26px 24px 20px / 24px 20px 26px 22px;font-size:1.1rem;font-weight:600;text-decoration:none;width:100%;max-width:340px;margin-bottom:12px;transition:transform .15s,box-shadow .15s;justify-content:center;box-shadow:4px 5px 0 #31212B}
-.btn:hover{transform:translate(-1px,-2px);box-shadow:5px 7px 0 #31212B}.btn-web{background:#FFFDF9;color:#31212B}</style></head><body>
+.btn{display:flex;align-items:center;gap:12px;padding:16px 28px;border:2px solid #0F2167;border-radius:22px 26px 24px 20px / 24px 20px 26px 22px;font-size:1.1rem;font-weight:600;text-decoration:none;width:100%;max-width:340px;margin-bottom:12px;transition:transform .15s,box-shadow .15s;justify-content:center;box-shadow:4px 5px 0 #0F2167}
+.btn:hover{transform:translate(-1px,-2px);box-shadow:5px 7px 0 #0F2167}.btn-web{background:#FFFFFF;color:#0F2167}</style></head><body>
 <div class="logo">${restaurant.logo}</div><h1 class="title">${restaurant.name}</h1><div class="table-badge">Table ${table}</div>
 ${ratingText ? `<div class="rating">${ratingText}</div>` : ''}
 <a href="/menu/${restaurant.slug}?table=${table}" class="btn btn-web">Browse Menu</a>
-<a href="/order/${restaurant.slug}?table=${table}" class="btn btn-web" style="background:#E3ECDA">Talk to Team</a>
+<a href="/order/${restaurant.slug}?table=${table}" class="btn btn-web" style="background:#D4E0F7">Talk to Team</a>
 </body></html>`);
 });
 
@@ -744,23 +775,23 @@ app.get('/review/:slug', (req, res) => {
   if (!restaurant) return res.status(404).send('Restaurant not found');
   const orderId = req.query.order || '';
   res.send(`<!DOCTYPE html><html><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Review — ${restaurant.name}</title>
-<style>*{margin:0;padding:0;box-sizing:border-box}body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:#F6F2EE;color:#31212B;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px}
-.card{background:#FFFDF9;padding:2rem;border-radius:16px;max-width:440px;width:100%;text-align:center}
+<style>*{margin:0;padding:0;box-sizing:border-box}body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:#F5F0E8;color:#0F2167;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px}
+.card{background:#FFFFFF;padding:2rem;border-radius:16px;max-width:440px;width:100%;text-align:center}
 .logo{font-size:3rem;margin-bottom:8px}h1{font-size:1.3rem;margin-bottom:4px}
-.sub{color:#6D5764;margin-bottom:1.5rem;font-size:.9rem}
+.sub{color:#4A5A8C;margin-bottom:1.5rem;font-size:.9rem}
 .stars{display:flex;gap:8px;justify-content:center;margin-bottom:1.5rem}
-.stars button{background:none;border:none;font-size:2.5rem;cursor:pointer;color:#EDE6DF;transition:.2s}
+.stars button{background:none;border:none;font-size:2.5rem;cursor:pointer;color:#EAE2D6;transition:.2s}
 .stars button.on{color:#CFA544}
-textarea{width:100%;padding:12px;background:#F6F2EE;border:2px solid #31212B;border-radius:8px;color:#31212B;font-family:inherit;font-size:14px;resize:vertical;min-height:80px;margin-bottom:12px}
-input{width:100%;padding:12px;background:#F6F2EE;border:2px solid #31212B;border-radius:8px;color:#31212B;font-size:14px;margin-bottom:12px}
-.btn{width:100%;padding:14px;background:#31212B;color:white;border:none;border-radius:10px;font-size:1rem;font-weight:600;cursor:pointer}
-.btn:hover{background:#4B3643}.btn:disabled{opacity:.5;cursor:not-allowed}
-.done{display:none}.done h2{color:#E6755D;margin-bottom:8px}
-.reviews{text-align:left;margin-top:1.5rem;border-top:2px solid #31212B;padding-top:1rem}
-.review{padding:12px;background:#F6F2EE;border-radius:8px;margin-bottom:8px;font-size:13px}
+textarea{width:100%;padding:12px;background:#F5F0E8;border:2px solid #0F2167;border-radius:8px;color:#0F2167;font-family:inherit;font-size:14px;resize:vertical;min-height:80px;margin-bottom:12px}
+input{width:100%;padding:12px;background:#F5F0E8;border:2px solid #0F2167;border-radius:8px;color:#0F2167;font-size:14px;margin-bottom:12px}
+.btn{width:100%;padding:14px;background:#0F2167;color:white;border:none;border-radius:10px;font-size:1rem;font-weight:600;cursor:pointer}
+.btn:hover{background:#1A3080}.btn:disabled{opacity:.5;cursor:not-allowed}
+.done{display:none}.done h2{color:#3B6CE7;margin-bottom:8px}
+.reviews{text-align:left;margin-top:1.5rem;border-top:2px solid #0F2167;padding-top:1rem}
+.review{padding:12px;background:#F5F0E8;border-radius:8px;margin-bottom:8px;font-size:13px}
 .review .name{font-weight:600;margin-bottom:4px}.review .stars-sm{color:#CFA544;font-size:14px}
-.review .comment{color:#6D5764;margin-top:4px}.review .reply{background:#FFFDF9;padding:8px;border-radius:6px;margin-top:6px;border-left:3px solid #8CC9EB}
-.review .reply .label{font-size:11px;color:#E6755D;font-weight:600}
+.review .comment{color:#4A5A8C;margin-top:4px}.review .reply{background:#FFFFFF;padding:8px;border-radius:6px;margin-top:6px;border-left:3px solid #6B9BE8}
+.review .reply .label{font-size:11px;color:#3B6CE7;font-weight:600}
 .avg{font-size:2rem;font-weight:700;color:#CFA544;margin:8px 0}.avg-stars{color:#CFA544;font-size:1.2rem}
 </style></head><body>
 <div class="card">
@@ -772,8 +803,8 @@ input{width:100%;padding:12px;background:#F6F2EE;border:2px solid #31212B;border
 <textarea id="reviewComment" placeholder="Tell us about your experience..."></textarea>
 <button class="btn" id="submitBtn" onclick="submitReview()" disabled>Submit Review</button>
 </div>
-<div class="done" id="done"><h2>Thank you!</h2><p style="color:#6D5764">Your feedback helps us improve.</p>
-${restaurant.googleReviewUrl ? `<p style="margin-top:1rem"><a href="${restaurant.googleReviewUrl}" style="color:#E6755D" target="_blank">Also leave us a Google Review</a></p>` : ''}</div>
+<div class="done" id="done"><h2>Thank you!</h2><p style="color:#4A5A8C">Your feedback helps us improve.</p>
+${restaurant.googleReviewUrl ? `<p style="margin-top:1rem"><a href="${restaurant.googleReviewUrl}" style="color:#3B6CE7" target="_blank">Also leave us a Google Review</a></p>` : ''}</div>
 <div class="reviews" id="reviews"></div>
 </div>
 <script>

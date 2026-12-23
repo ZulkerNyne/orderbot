@@ -9,7 +9,7 @@
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
   <style>
     * { margin: 0; padding: 0; box-sizing: border-box; }
-    :root { --paper: #F6F2EE; --paper-card: #FFFDF9; --ink: #31212B; --plum: #31212B; --plum-soft: #4B3643; --plum-muted: #6D5764; --plum-light: #9A8692; --sky: #8CC9EB; --sky-light: #C9E5F4; --coral: #E6755D; --coral-light: #F9D7CE; --sage: #B5C99A; --sage-light: #E3ECDA; --mustard: #F2D07E; --mustard-light: #FBF0CC; }
+    :root { --paper: #F5F0E8; --paper-card: #FFFFFF; --ink: #0F2167; --plum: #0F2167; --plum-soft: #1A3080; --plum-muted: #4A5A8C; --plum-light: #7A88B0; --sky: #6B9BE8; --sky-light: #D4E0F7; --coral: #3B6CE7; --coral-light: #D4E0F7; --sage: #89A8D8; --sage-light: #D4E0F7; --mustard: #E8D5A8; --mustard-light: #F5EDD8; }
     body { font-family: 'DM Sans', system-ui, sans-serif; background: var(--paper); display: flex; flex-direction: column; align-items: center; min-height: 100vh; color: var(--ink); }
 
     .header { width: 100%; max-width: 500px; background: var(--paper-card); padding: 14px 16px; display: flex; align-items: center; gap: 12px; position: sticky; top: 0; z-index: 10; border-bottom: 2px solid var(--ink); }
@@ -22,8 +22,8 @@
 
     .message { max-width: 85%; padding: 10px 14px; font-size: 14.2px; line-height: 1.5; word-wrap: break-word; white-space: pre-wrap; animation: fadeIn 0.25s ease; }
     @keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
-    .message.bot { background: var(--paper-card); border: 2px solid var(--ink); border-radius: 4px 18px 18px 18px / 4px 18px 18px 18px; box-shadow: 3px 3px 0px rgba(49,33,43,0.12); align-self: flex-start; color: var(--ink); }
-    .message.user { background: var(--sky-light); border: 2px solid var(--ink); border-radius: 18px 4px 18px 18px / 18px 4px 18px 18px; box-shadow: 3px 3px 0px rgba(49,33,43,0.12); align-self: flex-end; color: var(--ink); }
+    .message.bot { background: var(--paper-card); border: 2px solid var(--ink); border-radius: 4px 18px 18px 18px / 4px 18px 18px 18px; box-shadow: 3px 3px 0px rgba(15,33,103,0.12); align-self: flex-start; color: var(--ink); }
+    .message.user { background: var(--sky-light); border: 2px solid var(--ink); border-radius: 18px 4px 18px 18px / 18px 4px 18px 18px; box-shadow: 3px 3px 0px rgba(15,33,103,0.12); align-self: flex-end; color: var(--ink); }
     .message .time { font-size: 10px; color: var(--plum-light); text-align: right; margin-top: 4px; font-weight: 600; }
     .message a { color: var(--coral); font-weight: 600; }
 
@@ -31,16 +31,16 @@
     .input-area input { flex: 1; background: var(--paper); border: 2px solid var(--ink); border-radius: 14px; padding: 10px 16px; color: var(--ink); font-size: 15px; font-family: 'DM Sans', sans-serif; font-weight: 500; outline: none; transition: box-shadow 0.15s; }
     .input-area input:focus { box-shadow: 3px 3px 0px var(--sky); background: var(--paper-card); }
     .input-area input::placeholder { color: var(--plum-light); }
-    .input-area button { background: var(--ink); border: 2px solid var(--ink); border-radius: 50%; width: 44px; height: 44px; cursor: pointer; display: flex; align-items: center; justify-content: center; flex-shrink: 0; box-shadow: 0 3px 0 rgba(49,33,43,0.25); transition: transform 0.12s, box-shadow 0.12s; }
-    .input-area button:hover { transform: translateY(-2px); box-shadow: 0 5px 0 rgba(49,33,43,0.2); }
-    .input-area button:active { transform: translateY(1px); box-shadow: 0 1px 0 rgba(49,33,43,0.2); }
-    .input-area button svg { fill: #FFFDF9; width: 20px; height: 20px; }
+    .input-area button { background: var(--ink); border: 2px solid var(--ink); border-radius: 50%; width: 44px; height: 44px; cursor: pointer; display: flex; align-items: center; justify-content: center; flex-shrink: 0; box-shadow: 0 3px 0 rgba(15,33,103,0.25); transition: transform 0.12s, box-shadow 0.12s; }
+    .input-area button:hover { transform: translateY(-2px); box-shadow: 0 5px 0 rgba(15,33,103,0.2); }
+    .input-area button:active { transform: translateY(1px); box-shadow: 0 1px 0 rgba(15,33,103,0.2); }
+    .input-area button svg { fill: #FFFFFF; width: 20px; height: 20px; }
 
     .quick-replies { width: 100%; max-width: 500px; display: flex; gap: 6px; padding: 6px 16px 10px; background: var(--paper); flex-wrap: wrap; }
-    .quick-replies button { background: var(--paper-card); color: var(--ink); border: 2px solid var(--ink); border-radius: 9999px; padding: 7px 16px; font-size: 13px; font-family: 'DM Sans', sans-serif; font-weight: 700; cursor: pointer; box-shadow: 2px 2px 0px rgba(49,33,43,0.12); transition: transform 0.12s, box-shadow 0.12s, background 0.12s; }
-    .quick-replies button:hover { background: var(--sky-light); transform: translate(-1px, -1px); box-shadow: 3px 3px 0px rgba(49,33,43,0.15); }
+    .quick-replies button { background: var(--paper-card); color: var(--ink); border: 2px solid var(--ink); border-radius: 9999px; padding: 7px 16px; font-size: 13px; font-family: 'DM Sans', sans-serif; font-weight: 700; cursor: pointer; box-shadow: 2px 2px 0px rgba(15,33,103,0.12); transition: transform 0.12s, box-shadow 0.12s, background 0.12s; }
+    .quick-replies button:hover { background: var(--sky-light); transform: translate(-1px, -1px); box-shadow: 3px 3px 0px rgba(15,33,103,0.15); }
 
-    .typing { align-self: flex-start; padding: 12px 18px; background: var(--paper-card); border: 2px solid var(--ink); border-radius: 4px 18px 18px 18px; box-shadow: 3px 3px 0px rgba(49,33,43,0.12); display: none; }
+    .typing { align-self: flex-start; padding: 12px 18px; background: var(--paper-card); border: 2px solid var(--ink); border-radius: 4px 18px 18px 18px; box-shadow: 3px 3px 0px rgba(15,33,103,0.12); display: none; }
     .typing span { display: inline-block; width: 8px; height: 8px; background: var(--plum-light); border-radius: 50%; animation: bounce 1.4s infinite; margin-right: 5px; }
     .typing span:nth-child(2) { animation-delay: 0.2s; }
     .typing span:nth-child(3) { animation-delay: 0.4s; margin-right: 0; }

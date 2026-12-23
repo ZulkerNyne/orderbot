@@ -13,12 +13,12 @@
       theme: {
         extend: {
           colors: {
-            paper: { 50: '#FFFDF9', 100: '#F6F2EE', 200: '#EDE6DF', 300: '#DFD4C9' },
-            plum: { DEFAULT: '#31212B', soft: '#4B3643', muted: '#6D5764', light: '#9A8692' },
-            skycrayon: { light: '#C9E5F4', DEFAULT: '#8CC9EB', deep: '#5AA9D6' },
-            coral: { light: '#F9D7CE', DEFAULT: '#E6755D', deep: '#CC5B43' },
-            sage: { light: '#E3ECDA', DEFAULT: '#B5C99A', deep: '#7E9760' },
-            mustard: { light: '#FBF0CC', DEFAULT: '#F2D07E', deep: '#CFA544' }
+            paper: { 50: '#FFFFFF', 100: '#F5F0E8', 200: '#EAE2D6', 300: '#DDD3C4' },
+            plum: { DEFAULT: '#0F2167', soft: '#1A3080', muted: '#4A5A8C', light: '#7A88B0' },
+            skycrayon: { light: '#D4E0F7', DEFAULT: '#6B9BE8', deep: '#3B6CE7' },
+            coral: { light: '#D4E0F7', DEFAULT: '#3B6CE7', deep: '#2851C5' },
+            sage: { light: '#D4E0F7', DEFAULT: '#89A8D8', deep: '#4A7BC5' },
+            mustard: { light: '#F5EDD8', DEFAULT: '#E8D5A8', deep: '#C4A86E' }
           },
           fontFamily: {
             display: ['Fredoka', 'system-ui', 'sans-serif'],
@@ -29,28 +29,28 @@
     }
   </script>
   <style>
-    :root { --paper: #F6F2EE; --paper-card: #FFFDF9; --ink: #31212B; }
+    :root { --paper: #F5F0E8; --paper-card: #FFFFFF; --ink: #0F2167; }
     body { background-color: var(--paper); color: var(--ink); font-family: 'DM Sans', system-ui, sans-serif; position: relative; overflow-x: hidden; }
     .paper-grain { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 9999; opacity: 0.035; background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 240 240' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"); }
-    .sketch-card { background-color: #FFFDF9; border: 2px solid #31212B; border-radius: 22px 26px 24px 20px / 24px 20px 26px 22px; box-shadow: 4px 5px 0px #31212B; transition: transform 0.18s ease, box-shadow 0.18s ease; }
-    .sketch-card:hover { transform: translate(-1px, -2px); box-shadow: 5px 7px 0px #31212B; }
-    .sketch-card-flat { background-color: #FFFDF9; border: 2px solid #31212B; border-radius: 20px 24px 22px 18px / 22px 18px 24px 20px; }
-    .sketch-phone-clean { background-color: #FFFDF9; border: 3.5px solid #31212B; border-radius: 38px 42px 40px 36px / 40px 36px 42px 38px; box-shadow: 8px 10px 0px rgba(49,33,43,0.12); }
-    .sketch-btn-primary { background-color: #31212B; color: #FFFDF9; border: 2px solid #31212B; border-radius: 9999px; box-shadow: 0px 4px 0px rgba(49,33,43,0.25); transition: transform 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease; }
-    .sketch-btn-primary:hover { background-color: #46303E; transform: translateY(-2px); box-shadow: 0px 6px 0px rgba(49,33,43,0.22); }
-    .sketch-btn-primary:active { transform: translateY(1px); box-shadow: 0px 2px 0px rgba(49,33,43,0.22); }
-    .sketch-btn-outline { background-color: #FFFDF9; color: #31212B; border: 2px solid #31212B; border-radius: 9999px; transition: transform 0.15s ease, background-color 0.15s ease; }
-    .sketch-btn-outline:hover { background-color: #EDE6DF; transform: translateY(-2px); }
-    .sketch-divider { height: 2px; background-image: linear-gradient(to right, #31212B 55%, transparent 45%); background-size: 10px 2px; background-repeat: repeat-x; opacity: 0.45; }
+    .sketch-card { background-color: #FFFFFF; border: 2px solid #0F2167; border-radius: 22px 26px 24px 20px / 24px 20px 26px 22px; box-shadow: 4px 5px 0px #0F2167; transition: transform 0.18s ease, box-shadow 0.18s ease; }
+    .sketch-card:hover { transform: translate(-1px, -2px); box-shadow: 5px 7px 0px #0F2167; }
+    .sketch-card-flat { background-color: #FFFFFF; border: 2px solid #0F2167; border-radius: 20px 24px 22px 18px / 22px 18px 24px 20px; }
+    .sketch-phone-clean { background-color: #FFFFFF; border: 3.5px solid #0F2167; border-radius: 38px 42px 40px 36px / 40px 36px 42px 38px; box-shadow: 8px 10px 0px rgba(15,33,103,0.12); }
+    .sketch-btn-primary { background-color: #0F2167; color: #FFFFFF; border: 2px solid #0F2167; border-radius: 9999px; box-shadow: 0px 4px 0px rgba(15,33,103,0.25); transition: transform 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease; }
+    .sketch-btn-primary:hover { background-color: #1A3080; transform: translateY(-2px); box-shadow: 0px 6px 0px rgba(15,33,103,0.22); }
+    .sketch-btn-primary:active { transform: translateY(1px); box-shadow: 0px 2px 0px rgba(15,33,103,0.22); }
+    .sketch-btn-outline { background-color: #FFFFFF; color: #0F2167; border: 2px solid #0F2167; border-radius: 9999px; transition: transform 0.15s ease, background-color 0.15s ease; }
+    .sketch-btn-outline:hover { background-color: #EAE2D6; transform: translateY(-2px); }
+    .sketch-divider { height: 2px; background-image: linear-gradient(to right, #0F2167 55%, transparent 45%); background-size: 10px 2px; background-repeat: repeat-x; opacity: 0.45; }
     .wordmark-underline { position: relative; display: inline-block; }
-    .wordmark-underline::after { content: ''; position: absolute; left: -1px; right: -1px; bottom: 2px; height: 4px; background-color: #E6755D; border-radius: 99px; transform: rotate(-2deg); }
+    .wordmark-underline::after { content: ''; position: absolute; left: -1px; right: -1px; bottom: 2px; height: 4px; background-color: #3B6CE7; border-radius: 99px; transform: rotate(-2deg); }
     @keyframes gentleBob { 0%, 100% { transform: translateY(0px) rotate(-1deg); } 50% { transform: translateY(-6px) rotate(-0.5deg); } }
     @keyframes gentleBobRight { 0%, 100% { transform: translateY(6px) rotate(1.2deg); } 50% { transform: translateY(0px) rotate(0.6deg); } }
     .bob-left { animation: gentleBob 6s ease-in-out infinite; }
     .bob-right { animation: gentleBobRight 6.5s ease-in-out infinite; }
     @media (max-width: 640px) { .bob-left, .bob-right { animation: none; transform: none; } }
-    .sketch-input { background-color: #F6F2EE; border: 2px solid #31212B; border-radius: 14px; color: #31212B; transition: background-color 0.15s ease, box-shadow 0.15s ease; }
-    .sketch-input:focus { outline: none; background-color: #FFFDF9; box-shadow: 3px 3px 0px #8CC9EB; }
+    .sketch-input { background-color: #F5F0E8; border: 2px solid #0F2167; border-radius: 14px; color: #0F2167; transition: background-color 0.15s ease, box-shadow 0.15s ease; }
+    .sketch-input:focus { outline: none; background-color: #FFFFFF; box-shadow: 3px 3px 0px #6B9BE8; }
   </style>
 </head>
 <body class="antialiased selection:bg-skycrayon-light selection:text-plum">
@@ -227,19 +227,19 @@
     </div>
     <div class="grid md:grid-cols-3 gap-7">
       <div class="sketch-card p-7 text-center">
-        <div class="w-16 h-16 mx-auto rounded-2xl bg-skycrayon border-2 border-plum flex items-center justify-center mb-5 shadow-[3px_3px_0px_#31212B]"><svg class="w-8 h-8 text-plum" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><path d="M14 14h3v3h-3zM20 14v.01M14 20h3M20 18v2"/></svg></div>
+        <div class="w-16 h-16 mx-auto rounded-2xl bg-skycrayon border-2 border-plum flex items-center justify-center mb-5 shadow-[3px_3px_0px_#0F2167]"><svg class="w-8 h-8 text-plum" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><path d="M14 14h3v3h-3zM20 14v.01M14 20h3M20 18v2"/></svg></div>
         <div class="text-xs font-bold uppercase tracking-widest text-plum-light mb-1">Step 01</div>
         <h3 class="font-display font-bold text-2xl text-plum mb-2">Scan QR</h3>
         <p class="text-sm text-plum-muted leading-relaxed">Guests point their phone camera at the table QR code. Your full visual menu with photos and prices opens instantly — no app needed.</p>
       </div>
       <div class="sketch-card p-7 text-center">
-        <div class="w-16 h-16 mx-auto rounded-2xl bg-coral-light border-2 border-plum flex items-center justify-center mb-5 shadow-[3px_3px_0px_#31212B]"><svg class="w-8 h-8 text-plum" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2L3 6v14a2 2 0 002 2h14a2 2 0 002-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 01-8 0"/></svg></div>
+        <div class="w-16 h-16 mx-auto rounded-2xl bg-coral-light border-2 border-plum flex items-center justify-center mb-5 shadow-[3px_3px_0px_#0F2167]"><svg class="w-8 h-8 text-plum" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2L3 6v14a2 2 0 002 2h14a2 2 0 002-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 01-8 0"/></svg></div>
         <div class="text-xs font-bold uppercase tracking-widest text-plum-light mb-1">Step 02</div>
         <h3 class="font-display font-bold text-2xl text-plum mb-2">Order &amp; Pay</h3>
         <p class="text-sm text-plum-muted leading-relaxed">Tap items to add to cart, adjust quantities, add special notes like "no onion" or "extra spicy", then checkout — card or cash.</p>
       </div>
       <div class="sketch-card p-7 text-center">
-        <div class="w-16 h-16 mx-auto rounded-2xl bg-mustard border-2 border-plum flex items-center justify-center mb-5 shadow-[3px_3px_0px_#31212B]"><svg class="w-8 h-8 text-plum" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 006 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 01-3.46 0"/></svg></div>
+        <div class="w-16 h-16 mx-auto rounded-2xl bg-mustard border-2 border-plum flex items-center justify-center mb-5 shadow-[3px_3px_0px_#0F2167]"><svg class="w-8 h-8 text-plum" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 006 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 01-3.46 0"/></svg></div>
         <div class="text-xs font-bold uppercase tracking-widest text-plum-light mb-1">Step 03</div>
         <h3 class="font-display font-bold text-2xl text-plum mb-2">Kitchen Gets It</h3>
         <p class="text-sm text-plum-muted leading-relaxed">Tickets ring in right away on your Kitchen Display with table numbers, timers, and clear prep notes.</p>
@@ -273,7 +273,7 @@
       <span class="inline-block px-3.5 py-1 rounded-full bg-mustard-light border-[1.5px] border-plum text-plum text-xs font-bold uppercase tracking-wider mb-3">Honest Comparison</span>
       <h2 class="font-display font-bold text-3xl sm:text-4xl text-plum">OrderBot vs. The Old Way</h2>
     </div>
-    <div class="sketch-card-flat shadow-[6px_7px_0px_#31212B] overflow-hidden">
+    <div class="sketch-card-flat shadow-[6px_7px_0px_#0F2167] overflow-hidden">
       <div class="overflow-x-auto">
         <table class="w-full text-left border-collapse min-w-[600px]">
           <thead><tr class="border-b-2 border-plum"><th class="py-4 px-6 text-xs font-bold uppercase tracking-wider text-plum-muted">Feature</th><th class="py-4 px-6 text-center bg-skycrayon-light border-x-2 border-plum"><div class="font-display font-bold text-xl text-plum">OrderBot</div><div class="text-[11px] font-bold text-plum-soft">Best for your margin</div></th><th class="py-4 px-6 text-center text-sm font-bold text-plum-soft">UberEats</th><th class="py-4 px-6 text-center text-sm font-bold text-plum-soft">Paper Menu + Waiter</th></tr></thead>
@@ -303,7 +303,7 @@
         <button onclick="choosePlan('Starter ($99/mo)')" class="mt-8 w-full sketch-btn-outline py-3.5 font-bold text-sm">Choose Plan</button>
       </div>
       <div class="sketch-card bg-skycrayon-light/45 p-8 flex flex-col justify-between relative">
-        <div class="absolute -top-4 right-6 px-4 py-1 rounded-full bg-coral text-paper-50 border-2 border-plum text-xs font-bold uppercase tracking-wider rotate-2 shadow-[2px_2px_0px_#31212B]">Most Popular</div>
+        <div class="absolute -top-4 right-6 px-4 py-1 rounded-full bg-coral text-paper-50 border-2 border-plum text-xs font-bold uppercase tracking-wider rotate-2 shadow-[2px_2px_0px_#0F2167]">Most Popular</div>
         <div><h3 class="font-display font-bold text-2xl text-plum">Pro</h3><p class="text-sm text-plum-muted mt-1">Complete dining-room system for busy halal restaurants.</p><div class="mt-6 flex items-baseline gap-1"><span class="font-display font-bold text-5xl text-plum">$149</span><span class="text-sm font-bold text-plum-muted">/mo</span></div>
         <ul class="mt-7 space-y-3 text-sm font-semibold text-plum"><li class="flex items-center gap-2.5"><span class="text-coral-deep font-bold">✓</span> Everything in Starter, plus:</li><li class="flex items-center gap-2.5"><span class="text-coral-deep font-bold">✓</span> Unlimited menu items &amp; tables</li><li class="flex items-center gap-2.5"><span class="text-coral-deep font-bold">✓</span> Smart upselling &amp; drink combos</li><li class="flex items-center gap-2.5"><span class="text-coral-deep font-bold">✓</span> Automated Google review prompts</li><li class="flex items-center gap-2.5"><span class="text-coral-deep font-bold">✓</span> Human handoff ("Call Server")</li></ul></div>
         <button onclick="choosePlan('Pro ($149/mo)')" class="mt-8 w-full sketch-btn-primary py-3.5 font-bold text-sm">Choose Plan</button>

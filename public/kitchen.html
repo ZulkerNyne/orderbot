@@ -9,7 +9,7 @@
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
   <style>
     * { margin: 0; padding: 0; box-sizing: border-box; }
-    :root { --paper: #F6F2EE; --paper-card: #FFFDF9; --paper-200: #EDE6DF; --ink: #31212B; --plum-soft: #4B3643; --plum-muted: #6D5764; --plum-light: #9A8692; --sky: #8CC9EB; --sky-light: #C9E5F4; --coral: #E6755D; --coral-light: #F9D7CE; --coral-deep: #CC5B43; --sage: #B5C99A; --sage-light: #E3ECDA; --sage-deep: #7E9760; --mustard: #F2D07E; --mustard-light: #FBF0CC; --mustard-deep: #CFA544; }
+    :root { --paper: #F5F0E8; --paper-card: #FFFFFF; --paper-200: #EAE2D6; --ink: #0F2167; --plum-soft: #1A3080; --plum-muted: #4A5A8C; --plum-light: #7A88B0; --sky: #6B9BE8; --sky-light: #D4E0F7; --coral: #3B6CE7; --coral-light: #D4E0F7; --coral-deep: #2851C5; --sage: #89A8D8; --sage-light: #D4E0F7; --sage-deep: #4A7BC5; --mustard: #E8D5A8; --mustard-light: #F5EDD8; --mustard-deep: #C4A86E; }
     body { font-family: 'DM Sans', system-ui, sans-serif; background: var(--paper); color: var(--ink); min-height: 100vh; }
 
     .login-screen { display: flex; align-items: center; justify-content: center; min-height: 100vh; background: var(--paper); }
@@ -17,8 +17,8 @@
     .login-card h1 { font-family: 'Fredoka', sans-serif; font-size: 24px; margin-bottom: 0.5rem; }
     .login-card input { width: 100%; padding: 12px 16px; background: var(--paper); border: 2px solid var(--ink); border-radius: 14px; color: var(--ink); font-size: 20px; letter-spacing: 8px; text-align: center; outline: none; margin-bottom: 12px; font-family: 'DM Sans', sans-serif; }
     .login-card input:focus { box-shadow: 3px 3px 0px var(--sky); background: var(--paper-card); }
-    .login-card button { width: 100%; padding: 12px; background: var(--ink); color: var(--paper-card); border: 2px solid var(--ink); border-radius: 9999px; font-size: 15px; font-weight: 700; cursor: pointer; font-family: 'DM Sans', sans-serif; box-shadow: 0 4px 0 rgba(49,33,43,0.25); transition: transform 0.12s, box-shadow 0.12s; }
-    .login-card button:hover { transform: translateY(-2px); box-shadow: 0 6px 0 rgba(49,33,43,0.2); }
+    .login-card button { width: 100%; padding: 12px; background: var(--ink); color: var(--paper-card); border: 2px solid var(--ink); border-radius: 9999px; font-size: 15px; font-weight: 700; cursor: pointer; font-family: 'DM Sans', sans-serif; box-shadow: 0 4px 0 rgba(15,33,103,0.25); transition: transform 0.12s, box-shadow 0.12s; }
+    .login-card button:hover { transform: translateY(-2px); box-shadow: 0 6px 0 rgba(15,33,103,0.2); }
 
     .dashboard { display: none; }
     .topbar { background: var(--paper-card); padding: 14px 20px; display: flex; align-items: center; justify-content: space-between; border-bottom: 2px solid var(--ink); }
@@ -34,12 +34,12 @@
     .stats-bar .stat .lbl { font-size: 11px; font-weight: 700; color: var(--plum-muted); text-transform: uppercase; letter-spacing: 0.5px; }
 
     .columns { display: grid; grid-template-columns: 1fr 1fr 1fr; min-height: calc(100vh - 130px); background: var(--paper); }
-    .column { padding: 12px; border-right: 2px dashed rgba(49,33,43,0.15); }
+    .column { padding: 12px; border-right: 2px dashed rgba(15,33,103,0.15); }
     .column:last-child { border-right: none; }
     .column h2 { font-family: 'Fredoka', sans-serif; font-size: 15px; color: var(--plum-muted); margin-bottom: 12px; display: flex; align-items: center; gap: 6px; }
     .column h2 .count { background: var(--sky-light); border: 1.5px solid var(--ink); padding: 2px 8px; border-radius: 10px; font-size: 12px; color: var(--ink); }
 
-    .order-card { background: var(--paper-card); border: 2px solid var(--ink); border-radius: 18px 22px 20px 16px / 20px 16px 22px 18px; padding: 14px; margin-bottom: 10px; box-shadow: 3px 4px 0px rgba(49,33,43,0.1); animation: slideIn 0.3s ease; border-left: 5px solid var(--sky); }
+    .order-card { background: var(--paper-card); border: 2px solid var(--ink); border-radius: 18px 22px 20px 16px / 20px 16px 22px 18px; padding: 14px; margin-bottom: 10px; box-shadow: 3px 4px 0px rgba(15,33,103,0.1); animation: slideIn 0.3s ease; border-left: 5px solid var(--sky); }
     @keyframes slideIn { from { opacity: 0; transform: translateX(-10px); } }
     .order-card.urgent { border-left-color: var(--coral); }
 
@@ -65,13 +65,13 @@
     .btn-done { background: var(--sage); color: var(--ink); }
 
     .team-chat { position: fixed; bottom: 0; right: 0; width: 320px; background: var(--paper-card); border-top-left-radius: 16px; border-left: 2px solid var(--ink); border-top: 2px solid var(--ink); z-index: 20; }
-    .team-chat .chat-header { padding: 10px 14px; border-bottom: 2px dashed rgba(49,33,43,0.2); display: flex; justify-content: space-between; align-items: center; cursor: pointer; }
+    .team-chat .chat-header { padding: 10px 14px; border-bottom: 2px dashed rgba(15,33,103,0.2); display: flex; justify-content: space-between; align-items: center; cursor: pointer; }
     .team-chat .chat-header h3 { font-family: 'Fredoka', sans-serif; font-size: 14px; }
     .team-chat .chat-body { max-height: 300px; overflow-y: auto; padding: 10px; display: none; }
     .team-chat .chat-body.open { display: block; }
-    .team-chat .msg { background: var(--paper); padding: 8px 10px; border-radius: 12px; border: 1.5px solid rgba(49,33,43,0.1); margin-bottom: 6px; font-size: 13px; }
+    .team-chat .msg { background: var(--paper); padding: 8px 10px; border-radius: 12px; border: 1.5px solid rgba(15,33,103,0.1); margin-bottom: 6px; font-size: 13px; }
     .team-chat .msg .from { color: var(--coral); font-weight: 700; font-size: 11px; }
-    .team-chat .reply-box { display: none; padding: 8px; border-top: 2px dashed rgba(49,33,43,0.2); }
+    .team-chat .reply-box { display: none; padding: 8px; border-top: 2px dashed rgba(15,33,103,0.2); }
     .team-chat .reply-box.open { display: flex; gap: 6px; }
     .team-chat .reply-box input { flex: 1; padding: 8px 12px; background: var(--paper); border: 2px solid var(--ink); border-radius: 10px; color: var(--ink); font-size: 13px; outline: none; font-family: 'DM Sans', sans-serif; }
     .team-chat .reply-box input:focus { box-shadow: 2px 2px 0px var(--sky); }
