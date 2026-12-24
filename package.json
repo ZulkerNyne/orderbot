@@ -1,7 +1,7 @@
 {
-  "name": "whatsapp-restaurant-ai",
+  "name": "orderbot",
   "version": "1.0.0",
-  "description": "WhatsApp AI restaurant ordering system",
+  "description": "QR-code restaurant ordering system with real-time kitchen display",
   "main": "src/server.js",
   "scripts": {
     "start": "node src/server.js",
