@@ -1,5 +1,5 @@
 {
-  "name": "orderbot",
+  "name": "qrwaiter",
   "version": "1.0.0",
   "description": "QR-code restaurant ordering system with real-time kitchen display",
   "main": "src/server.js",

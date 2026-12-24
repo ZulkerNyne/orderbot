@@ -625,7 +625,7 @@ app.post('/api/admin/restaurants/:id/subscription', verifyToken, requireAdmin, a
       line_items: [{
         price_data: {
           currency: 'usd',
-          product_data: { name: `OrderBot Pro — ${restaurant.name}` },
+          product_data: { name: `QRWaiter Pro — ${restaurant.name}` },
           unit_amount: (req.body.monthlyPrice || 19900),
           recurring: { interval: 'month' },
         },
@@ -1006,7 +1006,7 @@ app.get('/api/admin/leads', verifyToken, requireAdmin, (req, res) => {
 const PORT = process.env.PORT || 3000;
 server.listen(PORT, () => {
   ensureDemoRestaurant();
-  console.log(`\nOrderBot Platform running on port ${PORT}`);
+  console.log(`\nQRWaiter Platform running on port ${PORT}`);
   console.log(`  Landing:      http://localhost:${PORT}/`);
   console.log(`  Simulator:    http://localhost:${PORT}/order/burgerbot`);
   console.log(`  Kitchen:      http://localhost:${PORT}/kitchen/burgerbot`);
