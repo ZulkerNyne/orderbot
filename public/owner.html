@@ -203,6 +203,17 @@
         <button class="btn" onclick="saveSettings()">Save Settings</button>
       </div>
       <div class="card">
+        <h3>Kitchen Printer</h3>
+        <p style="color:#4A5A8C;font-size:13px;margin-bottom:12px">Auto-print order tickets on your thermal printer. Enter the printer's IP address on your network.</p>
+        <div class="form-row">
+          <input id="printerIp" placeholder="Printer IP (e.g. 192.168.1.100)">
+          <button class="btn btn-secondary" onclick="testPrinter()" id="testPrinterBtn">Test Print</button>
+        </div>
+        <label style="display:flex;align-items:center;gap:8px;font-size:14px;margin-top:8px"><input type="checkbox" id="printerEnabled"> Auto-print new orders</label>
+        <button class="btn" onclick="savePrinterSettings()" style="margin-top:10px">Save Printer Settings</button>
+        <div class="error" id="printerStatus" style="color:#0F2167"></div>
+      </div>
+      <div class="card">
         <h3>Change Password</h3>
         <div class="form-row">
           <input type="password" id="currentPass" placeholder="Current password">
@@ -548,6 +559,32 @@
       document.getElementById('setWelcome').value = restaurant.welcomeMessage || '';
       document.getElementById('setDelivery').checked = restaurant.deliveryEnabled !== false;
       document.getElementById('setPickup').checked = restaurant.pickupEnabled !== false;
+      document.getElementById('printerIp').value = restaurant.printerIp || '';
+      document.getElementById('printerEnabled').checked = restaurant.printerEnabled || false;
+    }
+
+    async function savePrinterSettings() {
+      const res = await fetch(`/api/owner/${restaurant.slug}/printer`, {
+        method: 'PUT', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token },
+        body: JSON.stringify({ printerIp: document.getElementById('printerIp').value.trim(), printerEnabled: document.getElementById('printerEnabled').checked })
+      });
+      if (res.ok) showToast('Printer settings saved!');
+      else showToast('Failed to save');
+    }
+
+    async function testPrinter() {
+      const ip = document.getElementById('printerIp').value.trim();
+      if (!ip) { showToast('Enter printer IP first'); return; }
+      document.getElementById('printerStatus').textContent = 'Sending test print...';
+      document.getElementById('testPrinterBtn').disabled = true;
+      const res = await fetch(`/api/owner/${restaurant.slug}/printer/test`, {
+        method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token },
+        body: JSON.stringify({ printerIp: ip })
+      });
+      const data = await res.json();
+      document.getElementById('printerStatus').textContent = data.success ? 'Test print sent!' : 'Error: ' + data.error;
+      document.getElementById('printerStatus').style.color = data.success ? '#2D8F4E' : '#E74C3C';
+      document.getElementById('testPrinterBtn').disabled = false;
     }
 
     async function saveSettings() {

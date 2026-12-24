@@ -16,6 +16,7 @@ const crypto = require('crypto');
 const bcrypt = require('bcryptjs');
 const db = require('./db');
 const agent = require('./services/ai-agent');
+const { printOrderTicket } = require('./services/printer');
 
 // ── Table session tokens (spam protection) ──
 const tableSessions = new Map();
@@ -422,6 +423,13 @@ app.post('/api/menu-order/:slug', orderLimiter, (req, res) => {
   const cleanAddress = address ? sanitize(String(address).slice(0, 500)) : null;
   const order = db.createOrder(restaurant.id, cleanPhone, cart, deliveryType || 'dine_in', cleanAddress, paymentMethod || 'cash', tableNumber);
   broadcastToKitchen(restaurant.id, { type: 'new_order', order, time: new Date().toISOString() });
+
+  // Auto-print if printer is configured
+  if (restaurant.printerEnabled && restaurant.printerIp) {
+    printOrderTicket(restaurant.printerIp, { ...order, customerName: cleanName }, restaurant.name)
+      .catch(err => console.error('Print failed:', err));
+  }
+
   res.json({ success: true, orderId: order.id, shortId: order.shortId, estimatedMinutes: order.estimatedMinutes });
 });
 
@@ -1002,6 +1010,32 @@ app.put('/api/owner/:slug/hub-settings', verifyToken, requireOwner, (req, res) =
   if (socialUrl !== undefined) updates.socialUrl = socialUrl;
   db.updateRestaurant(restaurant.id, updates);
   res.json({ success: true });
+});
+
+// ── Printer settings ──
+app.put('/api/owner/:slug/printer', verifyToken, requireOwner, (req, res) => {
+  const restaurant = db.getRestaurantBySlug(req.params.slug);
+  if (!restaurant) return res.status(404).json({ error: 'Not found' });
+  const { printerIp, printerEnabled } = req.body;
+  const updates = {};
+  if (printerIp !== undefined) updates.printerIp = printerIp;
+  if (printerEnabled !== undefined) updates.printerEnabled = !!printerEnabled;
+  db.updateRestaurant(restaurant.id, updates);
+  res.json({ success: true });
+});
+
+app.post('/api/owner/:slug/printer/test', verifyToken, requireOwner, async (req, res) => {
+  const restaurant = db.getRestaurantBySlug(req.params.slug);
+  if (!restaurant) return res.status(404).json({ error: 'Not found' });
+  const { printerIp } = req.body;
+  if (!printerIp) return res.status(400).json({ error: 'Printer IP required' });
+  const testOrder = {
+    shortId: 'TEST', tableNumber: '1', paymentMethod: 'counter',
+    customerName: 'Test Customer',
+    cart: { items: [{ name: 'Test Item', price: 9.99, qty: 1 }], specialInstructions: ['This is a test print'] }
+  };
+  const result = await printOrderTicket(printerIp, testOrder, restaurant.name);
+  res.json(result);
 });
 
 // ══════════════════════════════════════
