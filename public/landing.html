@@ -7,283 +7,201 @@
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,400&family=Lilita+One&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
   <script>
     tailwind.config = {
       theme: {
         extend: {
           colors: {
-            paper: { 50: '#FFFFFF', 100: '#F5F0E8', 200: '#EAE2D6', 300: '#DDD3C4' },
-            plum: { DEFAULT: '#0F2167', soft: '#1A3080', muted: '#4A5A8C', light: '#7A88B0' },
-            skycrayon: { light: '#D4E0F7', DEFAULT: '#6B9BE8', deep: '#3B6CE7' },
-            coral: { light: '#D4E0F7', DEFAULT: '#3B6CE7', deep: '#2851C5' },
-            sage: { light: '#D4E0F7', DEFAULT: '#89A8D8', deep: '#4A7BC5' },
-            mustard: { light: '#F5EDD8', DEFAULT: '#E8D5A8', deep: '#C4A86E' }
+            blue: { 50: '#EEF2FF', 100: '#D4DEFF', 200: '#A8BAFF', 300: '#7B96FF', 400: '#4F72FF', DEFAULT: '#2D4FFF', 600: '#1A3AE8', 700: '#0F2BC4', 800: '#0A1F9A', 900: '#061570' },
+            cream: { DEFAULT: '#FFF8F0', 100: '#FFF1E0', 200: '#FFE6CC' },
+            dark: '#0A0E2A',
           },
           fontFamily: {
-            display: ['Lilita One', 'system-ui', 'sans-serif'],
-            sans: ['DM Sans', 'system-ui', 'sans-serif'],
+            sans: ['Inter', 'system-ui', 'sans-serif'],
           }
         }
       }
     }
   </script>
   <style>
-    :root { --paper: #F5F0E8; --paper-card: #FFFFFF; --ink: #0F2167; }
-    body { background-color: var(--paper); color: var(--ink); font-family: 'DM Sans', system-ui, sans-serif; position: relative; overflow-x: hidden; }
-    .paper-grain { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 9999; opacity: 0.035; background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 240 240' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"); }
-    .sketch-card { background-color: #FFFFFF; border: 2px solid #0F2167; border-radius: 22px 26px 24px 20px / 24px 20px 26px 22px; box-shadow: 4px 5px 0px #0F2167; transition: transform 0.18s ease, box-shadow 0.18s ease; }
-    .sketch-card:hover { transform: translate(-1px, -2px); box-shadow: 5px 7px 0px #0F2167; }
-    .sketch-card-flat { background-color: #FFFFFF; border: 2px solid #0F2167; border-radius: 20px 24px 22px 18px / 22px 18px 24px 20px; }
-    .sketch-phone-clean { background-color: #FFFFFF; border: 3.5px solid #0F2167; border-radius: 38px 42px 40px 36px / 40px 36px 42px 38px; box-shadow: 8px 10px 0px rgba(15,33,103,0.12); }
-    .sketch-btn-primary { background-color: #0F2167; color: #FFFFFF; border: 2px solid #0F2167; border-radius: 9999px; box-shadow: 0px 4px 0px rgba(15,33,103,0.25); transition: transform 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease; }
-    .sketch-btn-primary:hover { background-color: #1A3080; transform: translateY(-2px); box-shadow: 0px 6px 0px rgba(15,33,103,0.22); }
-    .sketch-btn-primary:active { transform: translateY(1px); box-shadow: 0px 2px 0px rgba(15,33,103,0.22); }
-    .sketch-btn-outline { background-color: #FFFFFF; color: #0F2167; border: 2px solid #0F2167; border-radius: 9999px; transition: transform 0.15s ease, background-color 0.15s ease; }
-    .sketch-btn-outline:hover { background-color: #EAE2D6; transform: translateY(-2px); }
-    .sketch-divider { height: 2px; background-image: linear-gradient(to right, #0F2167 55%, transparent 45%); background-size: 10px 2px; background-repeat: repeat-x; opacity: 0.45; }
-    .wordmark-underline { position: relative; display: inline-block; }
-    .wordmark-underline::after { content: ''; position: absolute; left: -1px; right: -1px; bottom: 2px; height: 4px; background-color: #3B6CE7; border-radius: 99px; transform: rotate(-2deg); }
-    @keyframes gentleBob { 0%, 100% { transform: translateY(0px) rotate(-1deg); } 50% { transform: translateY(-6px) rotate(-0.5deg); } }
-    @keyframes gentleBobRight { 0%, 100% { transform: translateY(6px) rotate(1.2deg); } 50% { transform: translateY(0px) rotate(0.6deg); } }
-    .bob-left { animation: gentleBob 6s ease-in-out infinite; }
-    .bob-right { animation: gentleBobRight 6.5s ease-in-out infinite; }
-    @media (max-width: 640px) { .bob-left, .bob-right { animation: none; transform: none; } }
-    .sketch-input { background-color: #F5F0E8; border: 2px solid #0F2167; border-radius: 14px; color: #0F2167; transition: background-color 0.15s ease, box-shadow 0.15s ease; }
-    .hide-scrollbar::-webkit-scrollbar { display: none; }
-
-    .sketch-input:focus { outline: none; background-color: #FFFFFF; box-shadow: 3px 3px 0px #6B9BE8; }
+    body { font-family: 'Inter', system-ui, sans-serif; }
+    .gradient-blue { background: linear-gradient(135deg, #2D4FFF 0%, #1A3AE8 50%, #0F2BC4 100%); }
+    .gradient-dark { background: linear-gradient(180deg, #0A0E2A 0%, #111640 100%); }
+    .card-hover { transition: transform 0.2s, box-shadow 0.2s; }
+    .card-hover:hover { transform: translateY(-4px); box-shadow: 0 20px 40px rgba(45,79,255,0.15); }
+    .glow { box-shadow: 0 0 60px rgba(45,79,255,0.3); }
   </style>
 </head>
-<body class="antialiased selection:bg-skycrayon-light selection:text-plum">
-  <div class="paper-grain" aria-hidden="true"></div>
-  <svg width="0" height="0" class="absolute pointer-events-none" aria-hidden="true">
-    <defs>
-      <filter id="crayon-brush"><feTurbulence type="fractalNoise" baseFrequency="0.04 0.18" numOctaves="3" result="noise"/><feDisplacementMap in="SourceGraphic" in2="noise" scale="7" xChannelSelector="R" yChannelSelector="G"/></filter>
-      <filter id="subtle-roughen"><feTurbulence type="fractalNoise" baseFrequency="0.025" numOctaves="2" result="noise"/><feDisplacementMap in="SourceGraphic" in2="noise" scale="1.2"/></filter>
-    </defs>
-  </svg>
-
-  <!-- Toast -->
-  <div id="toast" class="fixed bottom-6 right-6 z-[100] hidden transition-all duration-200 translate-y-3 opacity-0">
-    <div class="sketch-card-flat bg-plum text-paper-50 px-5 py-3 flex items-center gap-3 shadow-lg">
-      <span class="w-6 h-6 rounded-full bg-sage text-plum flex items-center justify-center font-bold text-xs shrink-0">✓</span>
-      <span id="toast-msg" class="text-sm font-semibold">Saved!</span>
-    </div>
-  </div>
+<body class="bg-blue text-white antialiased overflow-x-hidden">
 
   <!-- NAV -->
-  <header class="sticky top-0 z-50 bg-paper-100/95 backdrop-blur-sm border-b-2 border-plum/15">
-    <div class="max-w-6xl mx-auto px-4 sm:px-6 h-20 flex items-center justify-between gap-4">
-      <a href="#" class="flex items-center gap-2.5 group">
-        <img src="/logo.webp" alt="QRWaiter" style="height:36px;width:auto"><span class="font-display font-bold text-2xl sm:text-[26px] tracking-tight text-plum uppercase">QR<span class="wordmark-underline">W</span>AITER</span>
+  <header class="sticky top-0 z-50 bg-blue/95 backdrop-blur-md border-b border-white/10">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
+      <a href="#" class="flex items-center gap-1">
+        <span class="font-black text-2xl tracking-tight text-white">QRWaiter</span><span class="text-cream font-black text-2xl">.</span>
       </a>
-      <nav class="hidden md:flex items-center gap-7 text-sm font-semibold text-plum-soft">
-        <a href="#how-it-works" class="hover:text-plum transition-colors">How It Works</a>
-        <a href="#features" class="hover:text-plum transition-colors">Features</a>
-        <a href="#compare" class="hover:text-plum transition-colors">Compare</a>
-        <a href="#pricing" class="hover:text-plum transition-colors">Pricing</a>
+      <nav class="hidden md:flex items-center gap-8 text-sm font-semibold text-white/70">
+        <a href="#how-it-works" class="hover:text-white transition-colors">How It Works</a>
+        <a href="#features" class="hover:text-white transition-colors">Features</a>
+        <a href="#pricing" class="hover:text-white transition-colors">Pricing</a>
       </nav>
       <div class="flex items-center gap-3">
-        <a href="/menu/burgerbot?table=5" class="hidden sm:inline-flex items-center gap-1.5 text-sm font-bold text-plum hover:text-coral-deep transition-colors px-2 py-1.5">Try Live Demo</a>
-        <a href="#contact" class="sketch-btn-primary px-5 py-2.5 text-sm font-bold">Get Started</a>
+        <a href="/menu/burgerbot?table=5" class="hidden sm:inline text-sm font-bold text-white/80 hover:text-white transition-colors">Live Demo</a>
+        <a href="#contact" class="bg-white text-blue font-bold text-sm px-5 py-2.5 rounded-full hover:bg-cream transition-colors">Get Started</a>
       </div>
     </div>
   </header>
 
   <!-- HERO -->
-  <section class="relative pt-10 pb-16 sm:pt-14 sm:pb-24 overflow-hidden">
+  <section class="relative pt-16 pb-8 sm:pt-24 sm:pb-16">
     <div class="max-w-6xl mx-auto px-4 sm:px-6">
-      <div class="grid lg:grid-cols-12 gap-12 lg:gap-6 items-center">
-        <div class="lg:col-span-5 text-center lg:text-left">
-          <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-mustard-light border-2 border-plum text-plum text-xs font-bold mb-6">
-            <span class="w-2 h-2 rounded-full bg-coral"></span>
-            Built for restaurants · 0% commission
+      <div class="grid lg:grid-cols-2 gap-12 items-center">
+        <div class="text-center lg:text-left">
+          <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-white/10 border border-white/20 text-sm font-semibold text-white/90 mb-6">
+            <span class="w-2 h-2 rounded-full bg-green-400 animate-pulse"></span>
+            0% commission · No app needed
           </div>
-          <h1 class="font-display font-bold text-4xl sm:text-5xl lg:text-[54px] text-plum leading-[1.06] tracking-tight mb-5">Turn Your Menu Into a QR Ordering System</h1>
-          <p class="text-base sm:text-lg text-plum-muted leading-relaxed mb-8 max-w-md mx-auto lg:mx-0">Guests scan a table QR, browse your visual menu with photos, tap to add items, and checkout in 30 seconds. Orders land on your kitchen screen instantly. <strong class="text-plum">No app download required.</strong></p>
-          <div class="flex flex-col sm:flex-row items-center justify-center lg:justify-start gap-3.5">
-            <a href="#contact" class="w-full sm:w-auto sketch-btn-primary px-8 py-3.5 text-base font-bold text-center">Get started</a>
-            <a href="/menu/burgerbot?table=5" class="w-full sm:w-auto sketch-btn-outline px-7 py-3.5 text-base font-bold inline-flex items-center justify-center gap-2">
-              <svg class="w-4 h-4 text-coral" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+          <h1 class="font-black text-5xl sm:text-6xl lg:text-7xl leading-[1.05] tracking-tight mb-6">
+            Turn Your Menu Into a QR Ordering System
+          </h1>
+          <p class="text-lg sm:text-xl text-white/70 leading-relaxed mb-8 max-w-lg mx-auto lg:mx-0">
+            Guests scan. Browse your visual menu. Order & pay in 30 seconds. Kitchen gets it instantly. <strong class="text-white">No app download.</strong>
+          </p>
+          <div class="flex flex-col sm:flex-row items-center justify-center lg:justify-start gap-4">
+            <a href="#contact" class="w-full sm:w-auto bg-white text-blue font-bold text-base px-8 py-4 rounded-full hover:bg-cream transition-colors text-center">Get Started Free</a>
+            <a href="/menu/burgerbot?table=5" class="w-full sm:w-auto border-2 border-white/30 text-white font-bold text-base px-7 py-3.5 rounded-full hover:bg-white/10 transition-colors inline-flex items-center justify-center gap-2">
+              <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
               Try Live Demo
             </a>
           </div>
-          <p class="mt-4 text-xs font-semibold text-plum-light">Live in 48 hours · Cancel anytime · No commission</p>
+          <p class="mt-5 text-sm font-medium text-white/40">Live in 48 hours · Cancel anytime</p>
         </div>
 
-        <!-- Phone Mockups -->
-        <div class="lg:col-span-7 flex flex-col sm:flex-row items-center justify-center gap-6 sm:gap-5 relative">
-          <svg class="hidden lg:block absolute -top-6 left-6 w-8 h-8 text-mustard" viewBox="0 0 32 32" fill="currentColor" aria-hidden="true"><path d="M16 2L19.2 12.8L30 16L19.2 19.2L16 30L12.8 19.2L2 16L12.8 12.8L16 2Z"/></svg>
-          <svg class="hidden lg:block absolute -bottom-4 right-4 w-7 h-7 text-coral" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M16 4v24M4 16h24M8 8l16 16M24 8L8 24"/></svg>
-
-          <!-- Phone 1: Visual Menu -->
-          <div class="bob-left sketch-phone-clean w-[272px] sm:w-[280px] p-3.5 flex flex-col relative">
-            <div class="flex items-center justify-between px-2 pt-0.5 pb-2 text-[10px] font-bold text-plum">
-              <span>12:48</span><div class="w-16 h-4 bg-plum rounded-full"></div>
-              <div class="flex items-center gap-1"><svg class="w-3 h-3" fill="currentColor" viewBox="0 0 24 24"><path d="M2 18h3v3H2v-3zm5-4h3v7H7v-7zm5-5h3v12h-3V9zm5-4h3v16h-3V5z"/></svg><div class="w-4 h-2.5 border-[1.5px] border-plum rounded-[3px] p-[1px]"><div class="w-2.5 h-full bg-plum rounded-[1px]"></div></div></div>
-            </div>
-            <div class="flex items-center justify-between px-1 mb-2">
-              <div class="flex items-center gap-1.5">
-                <span class="font-display font-bold text-base text-plum">Saffron Grill</span>
-              </div>
-              <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-paper-100 border border-plum/60 text-plum">Table 07</span>
-            </div>
-            <!-- Category tabs -->
-            <div class="flex gap-1.5 mb-2.5 overflow-x-auto px-1 hide-scrollbar" style="scrollbar-width:none;-ms-overflow-style:none">
-              <span class="px-3 py-1 rounded-full bg-plum text-paper-50 border border-plum text-[10px] font-bold whitespace-nowrap">🍔 Burgers</span>
-              <span class="px-3 py-1 rounded-full bg-paper-100 text-plum border border-plum/70 text-[10px] font-bold whitespace-nowrap">🥙 Wraps</span>
-              <span class="px-3 py-1 rounded-full bg-paper-100 text-plum border border-plum/70 text-[10px] font-bold whitespace-nowrap">🥤 Drinks</span>
-            </div>
-            <!-- Menu item cards grid -->
-            <div class="grid grid-cols-2 gap-2 mb-2.5">
-              <div class="rounded-2xl bg-paper-100 border-[1.5px] border-plum overflow-hidden">
-                <div class="h-14 bg-mustard-light flex items-center justify-center text-2xl">🍔</div>
-                <div class="p-2">
-                  <div class="text-[10px] font-bold text-plum leading-tight">Classic Beef Patty</div>
-                  <div class="flex items-center justify-between mt-1">
-                    <span class="text-[10px] font-bold text-coral-deep">$8.99</span>
-                    <span class="w-5 h-5 rounded-full bg-coral text-paper-50 border border-plum font-bold text-[9px] flex items-center justify-center">+</span>
-                  </div>
-                </div>
-              </div>
-              <div class="rounded-2xl bg-paper-100 border-[1.5px] border-plum overflow-hidden">
-                <div class="h-14 bg-coral-light flex items-center justify-center text-2xl">🌶️</div>
-                <div class="p-2">
-                  <div class="text-[10px] font-bold text-plum leading-tight">Spicy Chicken</div>
-                  <div class="flex items-center justify-between mt-1">
-                    <span class="text-[10px] font-bold text-coral-deep">$9.49</span>
-                    <span class="w-5 h-5 rounded-full bg-coral text-paper-50 border border-plum font-bold text-[9px] flex items-center justify-center">+</span>
-                  </div>
-                </div>
-              </div>
-              <div class="rounded-2xl bg-paper-100 border-[1.5px] border-plum overflow-hidden">
-                <div class="h-14 bg-sage-light flex items-center justify-center text-2xl">🥙</div>
-                <div class="p-2">
-                  <div class="text-[10px] font-bold text-plum leading-tight">Lamb Seekh Wrap</div>
-                  <div class="flex items-center justify-between mt-1">
-                    <span class="text-[10px] font-bold text-coral-deep">$12.99</span>
-                    <span class="w-5 h-5 rounded-full bg-sage text-plum border border-plum font-bold text-[9px] flex items-center justify-center">✓</span>
-                  </div>
-                </div>
-              </div>
-              <div class="rounded-2xl bg-paper-100 border-[1.5px] border-plum overflow-hidden">
-                <div class="h-14 bg-skycrayon-light flex items-center justify-center text-2xl">☕</div>
-                <div class="p-2">
-                  <div class="text-[10px] font-bold text-plum leading-tight">Masala Chai</div>
-                  <div class="flex items-center justify-between mt-1">
-                    <span class="text-[10px] font-bold text-coral-deep">$3.75</span>
-                    <span class="w-5 h-5 rounded-full bg-coral text-paper-50 border border-plum font-bold text-[9px] flex items-center justify-center">+</span>
-                  </div>
-                </div>
-              </div>
-            </div>
-            <!-- Cart bar -->
-            <div class="flex items-center justify-between px-3 py-2 rounded-2xl bg-plum text-paper-50 border-[1.5px] border-plum">
-              <div class="flex items-center gap-1.5">
-                <span class="w-5 h-5 rounded-full bg-coral text-paper-50 font-bold text-[9px] flex items-center justify-center">1</span>
-                <span class="text-[10px] font-bold">View Cart</span>
-              </div>
-              <span class="text-[11px] font-bold">$12.99</span>
-            </div>
-            <div class="w-24 h-1 bg-plum rounded-full mx-auto mt-2 opacity-80"></div>
-          </div>
-
-          <!-- Phone 2: Kitchen -->
-          <div class="bob-right sketch-phone-clean w-[272px] sm:w-[280px] p-3.5 flex flex-col relative">
-            <div class="flex items-center justify-between px-2 pt-0.5 pb-2 text-[10px] font-bold text-plum">
-              <span>12:48</span><div class="w-16 h-4 bg-plum rounded-full"></div>
-              <span class="px-1.5 py-0.5 rounded-full bg-sage-light border border-plum text-[8px] font-extrabold">● LIVE</span>
-            </div>
-            <div class="flex items-center justify-between px-1 mb-3">
-              <div><div class="font-display font-bold text-base text-plum leading-tight">Kitchen Display</div><div class="text-[10px] text-plum-muted font-semibold">3 Active Tickets · Sound On</div></div>
-              <div class="w-8 h-8 rounded-full bg-skycrayon-light border-[1.5px] border-plum flex items-center justify-center text-plum"><svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path d="M18 8A6 6 0 006 8c0 7-3 9-3 9h18s-3-2-3-9M13.73 21a2 2 0 01-3.46 0"/></svg></div>
-            </div>
-            <div id="hero-kitchen-tickets" class="space-y-2.5 flex-1"></div>
-            <div class="w-24 h-1 bg-plum rounded-full mx-auto mt-4 opacity-80"></div>
-          </div>
+        <!-- Hero Illustration -->
+        <div class="flex justify-center lg:justify-end">
+          <img src="/hero-illustration.webp" alt="People at a restaurant table scanning QR codes on their phones to order food" class="w-full max-w-[520px] rounded-3xl" />
         </div>
       </div>
     </div>
   </section>
 
   <!-- STATS -->
-  <section class="max-w-5xl mx-auto px-4 sm:px-6 pb-16 sm:pb-20">
-    <div class="sketch-divider mb-8"></div>
-    <div class="grid grid-cols-2 md:grid-cols-4 gap-6 text-center">
-      <div><div class="font-display font-bold text-4xl sm:text-5xl text-plum">30s</div><div class="text-xs sm:text-sm font-bold text-plum-muted uppercase tracking-wider mt-1">Order Time</div></div>
-      <div><div class="font-display font-bold text-4xl sm:text-5xl text-coral-deep">0%</div><div class="text-xs sm:text-sm font-bold text-plum-muted uppercase tracking-wider mt-1">Commission</div></div>
-      <div><div class="font-display font-bold text-4xl sm:text-5xl text-plum">24/7</div><div class="text-xs sm:text-sm font-bold text-plum-muted uppercase tracking-wider mt-1">Availability</div></div>
-      <div><div class="font-display font-bold text-4xl sm:text-5xl text-sage-deep">$0</div><div class="text-xs sm:text-sm font-bold text-plum-muted uppercase tracking-wider mt-1">App Downloads</div></div>
+  <section class="py-12 sm:py-16">
+    <div class="max-w-5xl mx-auto px-4 sm:px-6">
+      <div class="grid grid-cols-2 md:grid-cols-4 gap-8 text-center">
+        <div><div class="font-black text-4xl sm:text-5xl text-white">30s</div><div class="text-sm font-semibold text-white/50 uppercase tracking-wider mt-1">Order Time</div></div>
+        <div><div class="font-black text-4xl sm:text-5xl text-cream">0%</div><div class="text-sm font-semibold text-white/50 uppercase tracking-wider mt-1">Commission</div></div>
+        <div><div class="font-black text-4xl sm:text-5xl text-white">24/7</div><div class="text-sm font-semibold text-white/50 uppercase tracking-wider mt-1">Always On</div></div>
+        <div><div class="font-black text-4xl sm:text-5xl text-cream">$0</div><div class="text-sm font-semibold text-white/50 uppercase tracking-wider mt-1">App Downloads</div></div>
+      </div>
     </div>
-    <div class="sketch-divider mt-8"></div>
   </section>
 
   <!-- HOW IT WORKS -->
-  <section id="how-it-works" class="py-14 sm:py-20 max-w-6xl mx-auto px-4 sm:px-6">
-    <div class="text-center max-w-xl mx-auto mb-12">
-      <span class="inline-block px-3.5 py-1 rounded-full bg-skycrayon-light border-[1.5px] border-plum text-plum text-xs font-bold uppercase tracking-wider mb-3">Simple 3-Step Flow</span>
-      <h2 class="font-display font-bold text-3xl sm:text-4xl text-plum">How QRWaiter Works</h2>
-      <p class="text-plum-muted mt-2.5 text-base">From table seat to sizzling kitchen ticket in three easy steps.</p>
-    </div>
-    <div class="grid md:grid-cols-3 gap-7">
-      <div class="sketch-card p-7 text-center">
-        <div class="w-16 h-16 mx-auto rounded-2xl bg-skycrayon border-2 border-plum flex items-center justify-center mb-5 shadow-[3px_3px_0px_#0F2167]"><svg class="w-8 h-8 text-plum" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><path d="M14 14h3v3h-3zM20 14v.01M14 20h3M20 18v2"/></svg></div>
-        <div class="text-xs font-bold uppercase tracking-widest text-plum-light mb-1">Step 01</div>
-        <h3 class="font-display font-bold text-2xl text-plum mb-2">Scan QR</h3>
-        <p class="text-sm text-plum-muted leading-relaxed">Guests point their phone camera at the table QR code. Your full visual menu with photos and prices opens instantly — no app needed.</p>
+  <section id="how-it-works" class="py-16 sm:py-24">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6">
+      <div class="text-center max-w-xl mx-auto mb-14">
+        <span class="inline-block px-4 py-1.5 rounded-full bg-white/10 border border-white/20 text-white/80 text-xs font-bold uppercase tracking-wider mb-4">3 Simple Steps</span>
+        <h2 class="font-black text-4xl sm:text-5xl text-white">How It Works</h2>
       </div>
-      <div class="sketch-card p-7 text-center">
-        <div class="w-16 h-16 mx-auto rounded-2xl bg-coral-light border-2 border-plum flex items-center justify-center mb-5 shadow-[3px_3px_0px_#0F2167]"><svg class="w-8 h-8 text-plum" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2L3 6v14a2 2 0 002 2h14a2 2 0 002-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 01-8 0"/></svg></div>
-        <div class="text-xs font-bold uppercase tracking-widest text-plum-light mb-1">Step 02</div>
-        <h3 class="font-display font-bold text-2xl text-plum mb-2">Order &amp; Pay</h3>
-        <p class="text-sm text-plum-muted leading-relaxed">Tap items to add to cart, adjust quantities, add special notes like "no onion" or "extra spicy", then checkout — card or cash.</p>
-      </div>
-      <div class="sketch-card p-7 text-center">
-        <div class="w-16 h-16 mx-auto rounded-2xl bg-mustard border-2 border-plum flex items-center justify-center mb-5 shadow-[3px_3px_0px_#0F2167]"><svg class="w-8 h-8 text-plum" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 006 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 01-3.46 0"/></svg></div>
-        <div class="text-xs font-bold uppercase tracking-widest text-plum-light mb-1">Step 03</div>
-        <h3 class="font-display font-bold text-2xl text-plum mb-2">Kitchen Gets It</h3>
-        <p class="text-sm text-plum-muted leading-relaxed">Tickets ring in right away on your Kitchen Display with table numbers, timers, and clear prep notes.</p>
+      <div class="grid md:grid-cols-3 gap-6">
+        <div class="bg-white/10 backdrop-blur-sm border border-white/15 rounded-3xl p-8 text-center card-hover">
+          <div class="w-16 h-16 mx-auto rounded-2xl bg-white/15 flex items-center justify-center mb-6">
+            <svg class="w-8 h-8 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><path d="M14 14h3v3h-3zM20 14v.01M14 20h3M20 18v2"/></svg>
+          </div>
+          <div class="text-xs font-bold uppercase tracking-widest text-white/40 mb-2">Step 01</div>
+          <h3 class="font-extrabold text-2xl text-white mb-3">Scan QR</h3>
+          <p class="text-sm text-white/60 leading-relaxed">Point camera at the table QR. Full visual menu with photos opens instantly — no app needed.</p>
+        </div>
+        <div class="bg-white/10 backdrop-blur-sm border border-white/15 rounded-3xl p-8 text-center card-hover">
+          <div class="w-16 h-16 mx-auto rounded-2xl bg-white/15 flex items-center justify-center mb-6">
+            <svg class="w-8 h-8 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 2L3 6v14a2 2 0 002 2h14a2 2 0 002-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 01-8 0"/></svg>
+          </div>
+          <div class="text-xs font-bold uppercase tracking-widest text-white/40 mb-2">Step 02</div>
+          <h3 class="font-extrabold text-2xl text-white mb-3">Order & Pay</h3>
+          <p class="text-sm text-white/60 leading-relaxed">Tap items, adjust quantities, add notes like "no onion", then checkout via Google Pay or at the counter.</p>
+        </div>
+        <div class="bg-white/10 backdrop-blur-sm border border-white/15 rounded-3xl p-8 text-center card-hover">
+          <div class="w-16 h-16 mx-auto rounded-2xl bg-white/15 flex items-center justify-center mb-6">
+            <svg class="w-8 h-8 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 006 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 01-3.46 0"/></svg>
+          </div>
+          <div class="text-xs font-bold uppercase tracking-widest text-white/40 mb-2">Step 03</div>
+          <h3 class="font-extrabold text-2xl text-white mb-3">Kitchen Gets It</h3>
+          <p class="text-sm text-white/60 leading-relaxed">Orders ring in with table numbers, timers, and prep notes. Real-time on any tablet or laptop.</p>
+        </div>
       </div>
     </div>
   </section>
 
   <!-- FEATURES -->
-  <section id="features" class="py-16 sm:py-20 bg-paper-200/55 border-y-2 border-plum/15">
+  <section id="features" class="py-16 sm:py-24 bg-white/5">
     <div class="max-w-6xl mx-auto px-4 sm:px-6">
-      <div class="text-center max-w-xl mx-auto mb-12">
-        <span class="inline-block px-3.5 py-1 rounded-full bg-paper-50 border-[1.5px] border-plum text-plum text-xs font-bold uppercase tracking-wider mb-3">Thoughtfully Crafted</span>
-        <h2 class="font-display font-bold text-3xl sm:text-4xl text-plum">8 Features Every Busy Kitchen Loves</h2>
+      <div class="text-center max-w-xl mx-auto mb-14">
+        <span class="inline-block px-4 py-1.5 rounded-full bg-white/10 border border-white/20 text-white/80 text-xs font-bold uppercase tracking-wider mb-4">Everything You Need</span>
+        <h2 class="font-black text-4xl sm:text-5xl text-white">8 Features Restaurants Love</h2>
       </div>
       <div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-5">
-        <div class="sketch-card p-5"><div class="w-11 h-11 rounded-xl bg-skycrayon-light border-[1.5px] border-plum flex items-center justify-center mb-3.5 text-plum"><svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg></div><h3 class="font-display font-bold text-lg text-plum mb-1">Visual Menu</h3><p class="text-sm text-plum-muted leading-relaxed">Appetizing photo cards with spice icons, size options, and instant sold-out switches.</p></div>
-        <div class="sketch-card p-5"><div class="w-11 h-11 rounded-xl bg-coral-light border-[1.5px] border-plum flex items-center justify-center mb-3.5 text-plum"><svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6"/></svg></div><h3 class="font-display font-bold text-lg text-plum mb-1">Smart Upselling</h3><p class="text-sm text-plum-muted leading-relaxed">Gently suggest garlic naan, mango lassi, or masala chai right before checkout.</p></div>
-        <div class="sketch-card p-5"><div class="w-11 h-11 rounded-xl bg-mustard-light border-[1.5px] border-plum flex items-center justify-center mb-3.5 text-plum"><svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg></div><h3 class="font-display font-bold text-lg text-plum mb-1">Special Instructions</h3><p class="text-sm text-plum-muted leading-relaxed">Allergies, no onions, or mild spice notes go straight onto the kitchen ticket clearly.</p></div>
-        <div class="sketch-card p-5"><div class="w-11 h-11 rounded-xl bg-sage-light border-[1.5px] border-plum flex items-center justify-center mb-3.5 text-plum"><svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z"/></svg></div><h3 class="font-display font-bold text-lg text-plum mb-1">Owner Dashboard</h3><p class="text-sm text-plum-muted leading-relaxed">See daily sales, popular dishes, and update prices from your own phone anytime.</p></div>
-        <div class="sketch-card p-5"><div class="w-11 h-11 rounded-xl bg-mustard-light border-[1.5px] border-plum flex items-center justify-center mb-3.5 text-plum"><svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path d="M11.049 2.927c.3-.921 1.603-.921 1.902 0l1.519 4.674a1 1 0 00.95.69h4.915c.969 0 1.371 1.24.588 1.81l-3.976 2.888a1 1 0 00-.363 1.118l1.518 4.674c.3.922-.755 1.688-1.538 1.118l-3.976-2.888a1 1 0 00-1.176 0l-3.976 2.888c-.783.57-1.838-.197-1.538-1.118l1.518-4.674a1 1 0 00-.363-1.118l-3.976-2.888c-.784-.57-.38-1.81.588-1.81h4.914a1 1 0 00.951-.69l1.519-4.674z"/></svg></div><h3 class="font-display font-bold text-lg text-plum mb-1">Review Collection</h3><p class="text-sm text-plum-muted leading-relaxed">Prompt happy guests to leave 5-star Google reviews right after their meal.</p></div>
-        <div class="sketch-card p-5"><div class="w-11 h-11 rounded-xl bg-sage-light border-[1.5px] border-plum flex items-center justify-center mb-3.5 text-plum"><svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/></svg></div><h3 class="font-display font-bold text-lg text-plum mb-1">Printable QR Codes</h3><p class="text-sm text-plum-muted leading-relaxed">Ready-to-print table tents and stickers automatically numbered for every table.</p></div>
-        <div class="sketch-card p-5"><div class="w-11 h-11 rounded-xl bg-skycrayon-light border-[1.5px] border-plum flex items-center justify-center mb-3.5 text-plum"><svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path d="M17 8h2a2 2 0 012 2v6a2 2 0 01-2 2h-2v4l-4-4H9a1.994 1.994 0 01-1.414-.586m0 0L11 14h4a2 2 0 002-2V6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2v4l.586-.586z"/></svg></div><h3 class="font-display font-bold text-lg text-plum mb-1">Human Handoff</h3><p class="text-sm text-plum-muted leading-relaxed">One-tap "Call Server" or "Ask for Bill" so hospitality always feels personal.</p></div>
-        <div class="sketch-card p-5"><div class="w-11 h-11 rounded-xl bg-coral-light border-[1.5px] border-plum flex items-center justify-center mb-3.5 text-plum"><svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6 6 0 10-12 0v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"/></svg></div><h3 class="font-display font-bold text-lg text-plum mb-1">Real-Time Kitchen Alerts</h3><p class="text-sm text-plum-muted leading-relaxed">Audible chimes and color-coded timers on any tablet, iPad, or laptop browser.</p></div>
+        <div class="bg-white/10 backdrop-blur-sm border border-white/15 rounded-2xl p-6 card-hover">
+          <div class="w-12 h-12 rounded-xl bg-white/15 flex items-center justify-center mb-4"><svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg></div>
+          <h3 class="font-bold text-lg text-white mb-1">Visual Menu</h3>
+          <p class="text-sm text-white/50 leading-relaxed">Photo cards with sizes, options, and sold-out toggles.</p>
+        </div>
+        <div class="bg-white/10 backdrop-blur-sm border border-white/15 rounded-2xl p-6 card-hover">
+          <div class="w-12 h-12 rounded-xl bg-white/15 flex items-center justify-center mb-4"><svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6"/></svg></div>
+          <h3 class="font-bold text-lg text-white mb-1">Smart Upselling</h3>
+          <p class="text-sm text-white/50 leading-relaxed">Suggest add-ons before checkout to boost order value.</p>
+        </div>
+        <div class="bg-white/10 backdrop-blur-sm border border-white/15 rounded-2xl p-6 card-hover">
+          <div class="w-12 h-12 rounded-xl bg-white/15 flex items-center justify-center mb-4"><svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg></div>
+          <h3 class="font-bold text-lg text-white mb-1">Special Notes</h3>
+          <p class="text-sm text-white/50 leading-relaxed">Allergies and preferences land right on the kitchen ticket.</p>
+        </div>
+        <div class="bg-white/10 backdrop-blur-sm border border-white/15 rounded-2xl p-6 card-hover">
+          <div class="w-12 h-12 rounded-xl bg-white/15 flex items-center justify-center mb-4"><svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z"/></svg></div>
+          <h3 class="font-bold text-lg text-white mb-1">Owner Dashboard</h3>
+          <p class="text-sm text-white/50 leading-relaxed">Sales, popular dishes, and menu updates from your phone.</p>
+        </div>
+        <div class="bg-white/10 backdrop-blur-sm border border-white/15 rounded-2xl p-6 card-hover">
+          <div class="w-12 h-12 rounded-xl bg-white/15 flex items-center justify-center mb-4"><svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M11.049 2.927c.3-.921 1.603-.921 1.902 0l1.519 4.674a1 1 0 00.95.69h4.915c.969 0 1.371 1.24.588 1.81l-3.976 2.888a1 1 0 00-.363 1.118l1.518 4.674c.3.922-.755 1.688-1.538 1.118l-3.976-2.888a1 1 0 00-1.176 0l-3.976 2.888c-.783.57-1.838-.197-1.538-1.118l1.518-4.674a1 1 0 00-.363-1.118l-3.976-2.888c-.784-.57-.38-1.81.588-1.81h4.914a1 1 0 00.951-.69l1.519-4.674z"/></svg></div>
+          <h3 class="font-bold text-lg text-white mb-1">Review Collection</h3>
+          <p class="text-sm text-white/50 leading-relaxed">Prompt guests for 5-star Google reviews after their meal.</p>
+        </div>
+        <div class="bg-white/10 backdrop-blur-sm border border-white/15 rounded-2xl p-6 card-hover">
+          <div class="w-12 h-12 rounded-xl bg-white/15 flex items-center justify-center mb-4"><svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/></svg></div>
+          <h3 class="font-bold text-lg text-white mb-1">QR Table Tents</h3>
+          <p class="text-sm text-white/50 leading-relaxed">Printable QR codes auto-numbered for every table.</p>
+        </div>
+        <div class="bg-white/10 backdrop-blur-sm border border-white/15 rounded-2xl p-6 card-hover">
+          <div class="w-12 h-12 rounded-xl bg-white/15 flex items-center justify-center mb-4"><svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M17 8h2a2 2 0 012 2v6a2 2 0 01-2 2h-2v4l-4-4H9a2 2 0 01-2-2v-6a2 2 0 012-2h8z"/></svg></div>
+          <h3 class="font-bold text-lg text-white mb-1">Call Server</h3>
+          <p class="text-sm text-white/50 leading-relaxed">One-tap "Need water" or "Ask for bill" keeps it personal.</p>
+        </div>
+        <div class="bg-white/10 backdrop-blur-sm border border-white/15 rounded-2xl p-6 card-hover">
+          <div class="w-12 h-12 rounded-xl bg-white/15 flex items-center justify-center mb-4"><svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6 6 0 10-12 0v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"/></svg></div>
+          <h3 class="font-bold text-lg text-white mb-1">Kitchen Alerts</h3>
+          <p class="text-sm text-white/50 leading-relaxed">Chimes and timers on any tablet, iPad, or laptop.</p>
+        </div>
       </div>
     </div>
   </section>
 
   <!-- COMPARISON -->
-  <section id="compare" class="py-16 sm:py-20 max-w-5xl mx-auto px-4 sm:px-6">
-    <div class="text-center max-w-xl mx-auto mb-10">
-      <span class="inline-block px-3.5 py-1 rounded-full bg-mustard-light border-[1.5px] border-plum text-plum text-xs font-bold uppercase tracking-wider mb-3">Honest Comparison</span>
-      <h2 class="font-display font-bold text-3xl sm:text-4xl text-plum">QRWaiter vs. The Old Way</h2>
+  <section id="compare" class="py-16 sm:py-24 max-w-5xl mx-auto px-4 sm:px-6">
+    <div class="text-center max-w-xl mx-auto mb-12">
+      <span class="inline-block px-4 py-1.5 rounded-full bg-white/10 border border-white/20 text-white/80 text-xs font-bold uppercase tracking-wider mb-4">Compare</span>
+      <h2 class="font-black text-4xl sm:text-5xl text-white">QRWaiter vs. The Old Way</h2>
     </div>
-    <div class="sketch-card-flat shadow-[6px_7px_0px_#0F2167] overflow-hidden">
+    <div class="bg-white/10 backdrop-blur-sm border border-white/15 rounded-3xl overflow-hidden">
       <div class="overflow-x-auto">
         <table class="w-full text-left border-collapse min-w-[600px]">
-          <thead><tr class="border-b-2 border-plum"><th class="py-4 px-6 text-xs font-bold uppercase tracking-wider text-plum-muted">Feature</th><th class="py-4 px-6 text-center bg-skycrayon-light border-x-2 border-plum"><div class="font-display font-bold text-xl text-plum">QRWaiter</div><div class="text-[11px] font-bold text-plum-soft">Best for your margin</div></th><th class="py-4 px-6 text-center text-sm font-bold text-plum-soft">UberEats</th><th class="py-4 px-6 text-center text-sm font-bold text-plum-soft">Paper Menu + Waiter</th></tr></thead>
-          <tbody class="divide-y-2 divide-dashed divide-plum/20 text-sm">
-            <tr><td class="py-4 px-6 font-bold text-plum">Commission Fees</td><td class="py-4 px-6 text-center bg-skycrayon-light/55 border-x-2 border-plum font-bold text-plum">✓ 0% Forever</td><td class="py-4 px-6 text-center font-semibold text-coral-deep">✕ 15% – 30%</td><td class="py-4 px-6 text-center text-plum-muted">0% (Higher labor)</td></tr>
-            <tr><td class="py-4 px-6 font-bold text-plum">Average Order Time</td><td class="py-4 px-6 text-center bg-skycrayon-light/55 border-x-2 border-plum font-bold text-plum">✓ ~30 seconds</td><td class="py-4 px-6 text-center text-plum-muted">2 – 4 mins</td><td class="py-4 px-6 text-center text-plum-muted">8 – 15 mins</td></tr>
-            <tr><td class="py-4 px-6 font-bold text-plum">Menu Updates</td><td class="py-4 px-6 text-center bg-skycrayon-light/55 border-x-2 border-plum font-bold text-plum">✓ Instant &amp; Free</td><td class="py-4 px-6 text-center text-plum-muted">Approval delays</td><td class="py-4 px-6 text-center font-semibold text-coral-deep">✕ Reprint $$$</td></tr>
-            <tr><td class="py-4 px-6 font-bold text-plum">Customer Data Ownership</td><td class="py-4 px-6 text-center bg-skycrayon-light/55 border-x-2 border-plum font-bold text-plum">✓ 100% Yours</td><td class="py-4 px-6 text-center font-semibold text-coral-deep">✕ Locked away</td><td class="py-4 px-6 text-center text-plum-muted">None collected</td></tr>
-            <tr><td class="py-4 px-6 font-bold text-plum">Smart Upselling</td><td class="py-4 px-6 text-center bg-skycrayon-light/55 border-x-2 border-plum font-bold text-plum">✓ Automated</td><td class="py-4 px-6 text-center text-plum-muted">Basic</td><td class="py-4 px-6 text-center text-plum-muted">Missed during rush</td></tr>
+          <thead><tr class="border-b border-white/15"><th class="py-4 px-6 text-xs font-bold uppercase tracking-wider text-white/40">Feature</th><th class="py-4 px-6 text-center bg-white/10"><div class="font-extrabold text-xl text-white">QRWaiter</div></th><th class="py-4 px-6 text-center text-sm font-bold text-white/50">UberEats</th><th class="py-4 px-6 text-center text-sm font-bold text-white/50">Paper Menu</th></tr></thead>
+          <tbody class="divide-y divide-white/10 text-sm">
+            <tr><td class="py-4 px-6 font-semibold text-white/80">Commission</td><td class="py-4 px-6 text-center bg-white/5 font-bold text-green-400">0% Forever</td><td class="py-4 px-6 text-center text-red-400 font-semibold">15-30%</td><td class="py-4 px-6 text-center text-white/40">0%</td></tr>
+            <tr><td class="py-4 px-6 font-semibold text-white/80">Order Time</td><td class="py-4 px-6 text-center bg-white/5 font-bold text-green-400">~30 seconds</td><td class="py-4 px-6 text-center text-white/40">2-4 mins</td><td class="py-4 px-6 text-center text-white/40">8-15 mins</td></tr>
+            <tr><td class="py-4 px-6 font-semibold text-white/80">Menu Updates</td><td class="py-4 px-6 text-center bg-white/5 font-bold text-green-400">Instant</td><td class="py-4 px-6 text-center text-white/40">Delays</td><td class="py-4 px-6 text-center text-red-400 font-semibold">Reprint $$$</td></tr>
+            <tr><td class="py-4 px-6 font-semibold text-white/80">Customer Data</td><td class="py-4 px-6 text-center bg-white/5 font-bold text-green-400">100% Yours</td><td class="py-4 px-6 text-center text-red-400 font-semibold">Locked away</td><td class="py-4 px-6 text-center text-white/40">None</td></tr>
+            <tr><td class="py-4 px-6 font-semibold text-white/80">Upselling</td><td class="py-4 px-6 text-center bg-white/5 font-bold text-green-400">Automated</td><td class="py-4 px-6 text-center text-white/40">Basic</td><td class="py-4 px-6 text-center text-white/40">Missed</td></tr>
           </tbody>
         </table>
       </div>
@@ -291,39 +209,60 @@
   </section>
 
   <!-- PRICING -->
-  <section id="pricing" class="py-16 sm:py-20 max-w-5xl mx-auto px-4 sm:px-6">
-    <div class="text-center max-w-xl mx-auto mb-12">
-      <span class="inline-block px-3.5 py-1 rounded-full bg-sage-light border-[1.5px] border-plum text-plum text-xs font-bold uppercase tracking-wider mb-3">Flat Monthly Pricing</span>
-      <h2 class="font-display font-bold text-3xl sm:text-4xl text-plum">Simple Plans. Zero Commission.</h2>
-      <p class="text-plum-muted mt-2 text-base">Keep every dollar you earn from your food. Cancel anytime.</p>
-    </div>
-    <div class="grid md:grid-cols-2 gap-8 items-stretch">
-      <div class="sketch-card p-8 flex flex-col justify-between">
-        <div><h3 class="font-display font-bold text-2xl text-plum">Starter</h3><p class="text-sm text-plum-muted mt-1">Ideal for cafés, takeout counters, and cozy kitchens.</p><div class="mt-6 flex items-baseline gap-1"><span class="font-display font-bold text-5xl text-plum">$99</span><span class="text-sm font-bold text-plum-muted">/mo</span></div>
-        <ul class="mt-7 space-y-3 text-sm font-semibold text-plum-soft"><li class="flex items-center gap-2.5"><span class="text-sage-deep font-bold">✓</span> Visual QR menu (up to 100 items)</li><li class="flex items-center gap-2.5"><span class="text-sage-deep font-bold">✓</span> Real-time kitchen display</li><li class="flex items-center gap-2.5"><span class="text-sage-deep font-bold">✓</span> Special instructions &amp; spice levels</li><li class="flex items-center gap-2.5"><span class="text-sage-deep font-bold">✓</span> Printable QR table stickers</li><li class="flex items-center gap-2.5"><span class="text-sage-deep font-bold">✓</span> 0% commission forever</li></ul></div>
-        <button onclick="choosePlan('Starter ($99/mo)')" class="mt-8 w-full sketch-btn-outline py-3.5 font-bold text-sm">Choose Plan</button>
+  <section id="pricing" class="py-16 sm:py-24">
+    <div class="max-w-5xl mx-auto px-4 sm:px-6">
+      <div class="text-center max-w-xl mx-auto mb-14">
+        <span class="inline-block px-4 py-1.5 rounded-full bg-white/10 border border-white/20 text-white/80 text-xs font-bold uppercase tracking-wider mb-4">Pricing</span>
+        <h2 class="font-black text-4xl sm:text-5xl text-white">Simple Plans. Zero Commission.</h2>
+        <p class="text-white/50 mt-3 text-base">Keep every dollar. Cancel anytime.</p>
       </div>
-      <div class="sketch-card bg-skycrayon-light/45 p-8 flex flex-col justify-between relative">
-        <div class="absolute -top-4 right-6 px-4 py-1 rounded-full bg-coral text-paper-50 border-2 border-plum text-xs font-bold uppercase tracking-wider rotate-2 shadow-[2px_2px_0px_#0F2167]">Most Popular</div>
-        <div><h3 class="font-display font-bold text-2xl text-plum">Pro</h3><p class="text-sm text-plum-muted mt-1">Complete dining-room system for busy restaurants.</p><div class="mt-6 flex items-baseline gap-1"><span class="font-display font-bold text-5xl text-plum">$149</span><span class="text-sm font-bold text-plum-muted">/mo</span></div>
-        <ul class="mt-7 space-y-3 text-sm font-semibold text-plum"><li class="flex items-center gap-2.5"><span class="text-coral-deep font-bold">✓</span> Everything in Starter, plus:</li><li class="flex items-center gap-2.5"><span class="text-coral-deep font-bold">✓</span> Unlimited menu items &amp; tables</li><li class="flex items-center gap-2.5"><span class="text-coral-deep font-bold">✓</span> Smart upselling &amp; drink combos</li><li class="flex items-center gap-2.5"><span class="text-coral-deep font-bold">✓</span> Automated Google review prompts</li><li class="flex items-center gap-2.5"><span class="text-coral-deep font-bold">✓</span> Human handoff ("Call Server")</li></ul></div>
-        <button onclick="choosePlan('Pro ($149/mo)')" class="mt-8 w-full sketch-btn-primary py-3.5 font-bold text-sm">Choose Plan</button>
+      <div class="grid md:grid-cols-2 gap-6 items-stretch">
+        <div class="bg-white/10 backdrop-blur-sm border border-white/15 rounded-3xl p-8 flex flex-col justify-between card-hover">
+          <div>
+            <h3 class="font-extrabold text-2xl text-white">Starter</h3>
+            <p class="text-sm text-white/50 mt-1">For cafes and small kitchens.</p>
+            <div class="mt-6 flex items-baseline gap-1"><span class="font-black text-5xl text-white">$99</span><span class="text-sm font-semibold text-white/40">/mo</span></div>
+            <ul class="mt-7 space-y-3 text-sm font-medium text-white/70">
+              <li class="flex items-center gap-2.5"><span class="text-green-400 font-bold">&#10003;</span> Visual QR menu (100 items)</li>
+              <li class="flex items-center gap-2.5"><span class="text-green-400 font-bold">&#10003;</span> Real-time kitchen display</li>
+              <li class="flex items-center gap-2.5"><span class="text-green-400 font-bold">&#10003;</span> Special instructions</li>
+              <li class="flex items-center gap-2.5"><span class="text-green-400 font-bold">&#10003;</span> Printable QR table tents</li>
+              <li class="flex items-center gap-2.5"><span class="text-green-400 font-bold">&#10003;</span> 0% commission forever</li>
+            </ul>
+          </div>
+          <button onclick="choosePlan('Starter ($99/mo)')" class="mt-8 w-full border-2 border-white/30 text-white font-bold text-sm py-3.5 rounded-full hover:bg-white/10 transition-colors">Choose Starter</button>
+        </div>
+        <div class="bg-white/15 backdrop-blur-sm border border-white/20 rounded-3xl p-8 flex flex-col justify-between relative card-hover glow">
+          <div class="absolute -top-3 right-6 px-4 py-1 rounded-full bg-cream text-blue text-xs font-extrabold uppercase tracking-wider">Most Popular</div>
+          <div>
+            <h3 class="font-extrabold text-2xl text-white">Pro</h3>
+            <p class="text-sm text-white/50 mt-1">Complete system for busy restaurants.</p>
+            <div class="mt-6 flex items-baseline gap-1"><span class="font-black text-5xl text-white">$149</span><span class="text-sm font-semibold text-white/40">/mo</span></div>
+            <ul class="mt-7 space-y-3 text-sm font-medium text-white/80">
+              <li class="flex items-center gap-2.5"><span class="text-cream font-bold">&#10003;</span> Everything in Starter, plus:</li>
+              <li class="flex items-center gap-2.5"><span class="text-cream font-bold">&#10003;</span> Unlimited items & tables</li>
+              <li class="flex items-center gap-2.5"><span class="text-cream font-bold">&#10003;</span> Smart upselling</li>
+              <li class="flex items-center gap-2.5"><span class="text-cream font-bold">&#10003;</span> Google review prompts</li>
+              <li class="flex items-center gap-2.5"><span class="text-cream font-bold">&#10003;</span> Call Server & games</li>
+            </ul>
+          </div>
+          <button onclick="choosePlan('Pro ($149/mo)')" class="mt-8 w-full bg-white text-blue font-bold text-sm py-3.5 rounded-full hover:bg-cream transition-colors">Choose Pro</button>
+        </div>
       </div>
-    </div>
-    <div class="mt-8 sketch-card-flat bg-mustard-light/70 p-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-center sm:text-left">
-      <div><div class="font-display font-bold text-xl text-plum">$199 One-Time Setup Fee</div><p class="text-sm text-plum-muted mt-0.5">We digitize your full menu, format food photos, generate printable QR table tents, and train your staff.</p></div>
-      <span class="px-4 py-1.5 rounded-full bg-paper-50 border-[1.5px] border-plum text-xs font-bold text-plum shrink-0">Live in 48 hrs</span>
+      <div class="mt-6 bg-white/10 border border-white/15 rounded-2xl p-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-center sm:text-left">
+        <div><div class="font-extrabold text-xl text-white">$199 One-Time Setup</div><p class="text-sm text-white/50 mt-0.5">We digitize your menu, format photos, generate QR tents, and train your staff.</p></div>
+        <span class="px-4 py-1.5 rounded-full bg-white/10 border border-white/20 text-xs font-bold text-white/80 shrink-0">Live in 48 hrs</span>
+      </div>
     </div>
   </section>
 
   <!-- DEMO CTA -->
   <section class="py-12 max-w-5xl mx-auto px-4 sm:px-6">
-    <div class="sketch-card bg-skycrayon-light/60 p-8 sm:p-12 text-center relative overflow-hidden">
+    <div class="bg-white/10 border border-white/15 rounded-3xl p-8 sm:p-12 text-center relative overflow-hidden card-hover">
       <div class="max-w-lg mx-auto relative z-10">
-        <div class="text-3xl mb-3" aria-hidden="true">🍢 ☕ 🥟</div>
-        <h2 class="font-display font-bold text-3xl sm:text-4xl text-plum mb-3">See It In Action Right Now</h2>
-        <p class="text-plum-soft text-sm sm:text-base mb-7">Browse the visual menu, tap items to add them to your cart, place your order, and flip to the Kitchen Display to see it appear instantly.</p>
-        <a href="/menu/burgerbot?table=5" class="sketch-btn-primary px-9 py-4 text-base font-bold inline-flex items-center gap-2">
+        <h2 class="font-black text-3xl sm:text-4xl text-white mb-3">See It In Action</h2>
+        <p class="text-white/60 text-sm sm:text-base mb-7">Browse the visual menu, add items to cart, place an order, and see it appear on the Kitchen Display instantly.</p>
+        <a href="/menu/burgerbot?table=5" class="bg-white text-blue font-bold px-9 py-4 rounded-full text-base inline-flex items-center gap-2 hover:bg-cream transition-colors">
           <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
           Try Live Demo
         </a>
@@ -332,42 +271,48 @@
   </section>
 
   <!-- CONTACT -->
-  <section id="contact" class="py-16 sm:py-20 max-w-3xl mx-auto px-4 sm:px-6">
-    <div class="sketch-card p-7 sm:p-10">
+  <section id="contact" class="py-16 sm:py-24 max-w-3xl mx-auto px-4 sm:px-6">
+    <div class="bg-white rounded-3xl p-7 sm:p-10 text-blue">
       <div class="text-center mb-8">
-        <span class="inline-block px-3.5 py-1 rounded-full bg-coral-light border-[1.5px] border-plum text-plum text-xs font-bold uppercase tracking-wider mb-3">Get Started</span>
-        <h2 class="font-display font-bold text-3xl sm:text-4xl text-plum">Bring QRWaiter to Your Restaurant</h2>
-        <p class="text-plum-muted text-sm sm:text-base mt-2">Drop your details below and we'll build a free preview of your menu.</p>
+        <h2 class="font-black text-3xl sm:text-4xl text-blue">Get QRWaiter for Your Restaurant</h2>
+        <p class="text-blue/50 text-sm sm:text-base mt-2">Drop your details and we'll build a free preview of your menu.</p>
       </div>
       <form id="lead-form" class="grid sm:grid-cols-2 gap-4">
-        <div><label class="block text-xs font-bold uppercase tracking-wider text-plum mb-1.5" for="lead-name">Name *</label><input required id="lead-name" type="text" placeholder="Tariq Ahmed" class="sketch-input w-full px-4 py-3 text-sm font-medium"/></div>
-        <div><label class="block text-xs font-bold uppercase tracking-wider text-plum mb-1.5" for="lead-restaurant">Restaurant *</label><input required id="lead-restaurant" type="text" placeholder="Saffron Grill" class="sketch-input w-full px-4 py-3 text-sm font-medium"/></div>
-        <div><label class="block text-xs font-bold uppercase tracking-wider text-plum mb-1.5" for="lead-phone">Phone *</label><input required id="lead-phone" type="tel" placeholder="(403) 555-0199" class="sketch-input w-full px-4 py-3 text-sm font-medium"/></div>
-        <div><label class="block text-xs font-bold uppercase tracking-wider text-plum mb-1.5" for="lead-email">Email</label><input id="lead-email" type="email" placeholder="owner@saffrongrill.com" class="sketch-input w-full px-4 py-3 text-sm font-medium"/></div>
-        <div class="sm:col-span-2"><label class="block text-xs font-bold uppercase tracking-wider text-plum mb-1.5" for="lead-address">Address</label><input id="lead-address" type="text" placeholder="Street address, City, Province/State" class="sketch-input w-full px-4 py-3 text-sm font-medium"/></div>
-        <div><label class="block text-xs font-bold uppercase tracking-wider text-plum mb-1.5" for="lead-plan">Plan</label><select id="lead-plan" class="sketch-input w-full px-4 py-3 text-sm font-semibold"><option value="Pro ($149/mo)">Pro ($149/mo) — Most Popular</option><option value="Starter ($99/mo)">Starter ($99/mo)</option></select></div>
-        <div><label class="block text-xs font-bold uppercase tracking-wider text-plum mb-1.5" for="lead-tables">Tables</label><input id="lead-tables" type="number" min="1" value="12" class="sketch-input w-full px-4 py-3 text-sm font-medium"/></div>
-        <div class="sm:col-span-2 pt-3"><button type="submit" class="w-full sketch-btn-primary py-4 text-base font-bold">Request My Free Menu Preview</button></div>
+        <div><label class="block text-xs font-bold uppercase tracking-wider text-blue/60 mb-1.5" for="lead-name">Name *</label><input required id="lead-name" type="text" placeholder="Your name" class="w-full px-4 py-3 text-sm font-medium bg-blue-50 border-2 border-blue/10 rounded-xl focus:outline-none focus:border-blue/40 text-blue"/></div>
+        <div><label class="block text-xs font-bold uppercase tracking-wider text-blue/60 mb-1.5" for="lead-restaurant">Restaurant *</label><input required id="lead-restaurant" type="text" placeholder="Restaurant name" class="w-full px-4 py-3 text-sm font-medium bg-blue-50 border-2 border-blue/10 rounded-xl focus:outline-none focus:border-blue/40 text-blue"/></div>
+        <div><label class="block text-xs font-bold uppercase tracking-wider text-blue/60 mb-1.5" for="lead-phone">Phone *</label><input required id="lead-phone" type="tel" placeholder="(xxx) xxx-xxxx" class="w-full px-4 py-3 text-sm font-medium bg-blue-50 border-2 border-blue/10 rounded-xl focus:outline-none focus:border-blue/40 text-blue"/></div>
+        <div><label class="block text-xs font-bold uppercase tracking-wider text-blue/60 mb-1.5" for="lead-email">Email</label><input id="lead-email" type="email" placeholder="owner@restaurant.com" class="w-full px-4 py-3 text-sm font-medium bg-blue-50 border-2 border-blue/10 rounded-xl focus:outline-none focus:border-blue/40 text-blue"/></div>
+        <div class="sm:col-span-2"><label class="block text-xs font-bold uppercase tracking-wider text-blue/60 mb-1.5" for="lead-address">Address</label><input id="lead-address" type="text" placeholder="Street, City, Province/State" class="w-full px-4 py-3 text-sm font-medium bg-blue-50 border-2 border-blue/10 rounded-xl focus:outline-none focus:border-blue/40 text-blue"/></div>
+        <div><label class="block text-xs font-bold uppercase tracking-wider text-blue/60 mb-1.5" for="lead-plan">Plan</label><select id="lead-plan" class="w-full px-4 py-3 text-sm font-semibold bg-blue-50 border-2 border-blue/10 rounded-xl focus:outline-none focus:border-blue/40 text-blue"><option value="Pro ($149/mo)">Pro ($149/mo) — Most Popular</option><option value="Starter ($99/mo)">Starter ($99/mo)</option></select></div>
+        <div><label class="block text-xs font-bold uppercase tracking-wider text-blue/60 mb-1.5" for="lead-tables">Tables</label><input id="lead-tables" type="number" min="1" value="12" class="w-full px-4 py-3 text-sm font-medium bg-blue-50 border-2 border-blue/10 rounded-xl focus:outline-none focus:border-blue/40 text-blue"/></div>
+        <div class="sm:col-span-2 pt-3"><button type="submit" class="w-full bg-blue text-white font-bold py-4 rounded-full text-base hover:bg-blue-700 transition-colors">Request My Free Menu Preview</button></div>
       </form>
-      <div id="lead-confirmation" class="hidden mt-6 p-5 rounded-2xl bg-sage-light border-2 border-plum text-center">
-        <div class="font-display font-bold text-xl text-plum mb-1">We got your request!</div>
-        <p class="text-sm text-plum-soft mb-3">We'll contact you within 24 hours to get started.</p>
+      <div id="lead-confirmation" class="hidden mt-6 p-5 rounded-2xl bg-green-50 border-2 border-green-200 text-center">
+        <div class="font-extrabold text-xl text-blue mb-1">We got your request!</div>
+        <p class="text-sm text-blue/60 mb-3">We'll contact you within 24 hours.</p>
       </div>
     </div>
   </section>
 
   <!-- FOOTER -->
-  <footer class="border-t-2 border-plum/15 bg-paper-200/60 py-10">
+  <footer class="border-t border-white/10 py-10">
     <div class="max-w-6xl mx-auto px-4 sm:px-6 flex flex-col sm:flex-row items-center justify-between gap-4">
-      <div class="text-center sm:text-left flex items-center gap-2"><img src="/logo.webp" alt="QRWaiter" style="height:30px;width:auto"><div class="font-display font-bold text-xl text-plum uppercase">QR<span class="wordmark-underline">W</span>AITER</div></div>
-      <div class="flex flex-wrap items-center justify-center gap-5 text-sm font-semibold text-plum-muted">
-        <a href="#how-it-works" class="hover:text-plum">How It Works</a>
-        <a href="#features" class="hover:text-plum">Features</a>
-        <a href="#compare" class="hover:text-plum">Compare</a>
-        <a href="#pricing" class="hover:text-plum">Pricing</a>
+      <div class="flex items-center gap-1"><span class="font-black text-xl text-white">QRWaiter</span><span class="text-cream font-black text-xl">.</span></div>
+      <div class="flex flex-wrap items-center justify-center gap-5 text-sm font-semibold text-white/40">
+        <a href="#how-it-works" class="hover:text-white transition-colors">How It Works</a>
+        <a href="#features" class="hover:text-white transition-colors">Features</a>
+        <a href="#pricing" class="hover:text-white transition-colors">Pricing</a>
       </div>
     </div>
   </footer>
+
+  <!-- Toast -->
+  <div id="toast" class="fixed bottom-6 right-6 z-[100] hidden transition-all duration-200 translate-y-3 opacity-0">
+    <div class="bg-white text-blue px-5 py-3 rounded-xl flex items-center gap-3 shadow-lg">
+      <span class="w-6 h-6 rounded-full bg-green-100 text-green-600 flex items-center justify-center font-bold text-xs">&#10003;</span>
+      <span id="toast-msg" class="text-sm font-semibold">Saved!</span>
+    </div>
+  </div>
 
   <script>
     function showToast(msg) {
@@ -377,36 +322,10 @@
       setTimeout(() => { el.classList.add('translate-y-3', 'opacity-0'); setTimeout(() => el.classList.add('hidden'), 220); }, 2800);
     }
 
-    let kitchenTickets = [
-      { id: 104, table: 'Table 07', items: '2x Lamb Seekh Wrap, 1x Mango Lassi', note: 'Medium spice, less ice', status: 'Preparing' },
-      { id: 103, table: 'Pickup', items: '1x Chicken Biryani, 1x Garlic Naan', note: 'Separate raita please', status: 'Ready' },
-      { id: 105, table: 'Table 12', items: '3x Masala Chai, 2x Samosa', note: '', status: 'Just In' }
-    ];
-
-    function renderHeroKitchen() {
-      const container = document.getElementById('hero-kitchen-tickets');
-      container.innerHTML = kitchenTickets.slice(0, 3).map(t => {
-        const isReady = t.status === 'Ready';
-        const isNew = t.status === 'Just In';
-        const badgeClass = isReady ? 'bg-sage-light text-plum border-plum' : isNew ? 'bg-skycrayon-light text-plum border-plum' : 'bg-mustard text-plum border-plum';
-        return `<div class="p-2.5 rounded-2xl ${isReady ? 'bg-paper-100/80' : 'bg-paper-100'} border-[1.5px] border-plum">
-          <div class="flex items-center justify-between mb-1"><span class="font-display font-bold text-xs text-plum">#${t.id} · ${t.table}</span><span class="text-[8px] font-extrabold uppercase px-1.5 py-0.5 rounded-full border ${badgeClass}">${t.status}</span></div>
-          <div class="text-[10px] text-plum-soft leading-snug">${t.items}</div>
-          ${t.note ? `<div class="text-[9px] text-coral-deep font-semibold mt-1">Note: ${t.note}</div>` : ''}
-          <div class="mt-2 flex justify-end"><button onclick="toggleTicket(${t.id})" class="text-[9px] font-bold px-2.5 py-1 rounded-full border border-plum ${isReady ? 'bg-paper-50 text-plum' : 'bg-plum text-paper-50'}">${isReady ? 'Reopen' : 'Mark Ready ✓'}</button></div>
-        </div>`;
-      }).join('');
-    }
-
-    function toggleTicket(id) {
-      const t = kitchenTickets.find(x => x.id === id);
-      if (t) { t.status = t.status === 'Ready' ? 'Preparing' : 'Ready'; renderHeroKitchen(); showToast(`Ticket #${id} marked ${t.status}`); }
-    }
-
     function choosePlan(planName) {
       document.getElementById('lead-plan').value = planName;
       document.getElementById('contact').scrollIntoView({ behavior: 'smooth' });
-      showToast(`Selected ${planName}`);
+      showToast('Selected ' + planName);
     }
 
     document.getElementById('lead-form').addEventListener('submit', function(e) {
@@ -424,8 +343,6 @@
         .then(() => { document.getElementById('lead-confirmation').classList.remove('hidden'); this.reset(); showToast('Request submitted!'); })
         .catch(() => { document.getElementById('lead-confirmation').classList.remove('hidden'); showToast('Request submitted!'); });
     });
-
-    renderHeroKitchen();
   </script>
 </body>
 </html>
