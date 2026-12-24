@@ -1,0 +1,21 @@
+{
+  "name": "QRWaiter",
+  "short_name": "QRWaiter",
+  "description": "Restaurant ordering and kitchen management",
+  "start_url": "/login",
+  "display": "standalone",
+  "background_color": "#F5F0E8",
+  "theme_color": "#0F2167",
+  "icons": [
+    {
+      "src": "/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}

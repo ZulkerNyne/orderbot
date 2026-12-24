@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>QRWaiter — Staff Login</title>
+  <link rel="manifest" href="/manifest.json">
+  <meta name="theme-color" content="#0F2167">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="QRWaiter">
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: #F5F0E8; min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 20px; }
+    .login-card { background: #FFFFFF; border: 2px solid #0F2167; border-radius: 24px; padding: 40px 32px; max-width: 400px; width: 100%; box-shadow: 6px 8px 0 rgba(15,33,103,0.1); }
+    .logo { text-align: center; margin-bottom: 28px; }
+    .logo-icon { width: 56px; height: 56px; background: #0F2167; border-radius: 16px; display: inline-flex; align-items: center; justify-content: center; margin-bottom: 12px; }
+    .logo-icon svg { width: 32px; height: 32px; }
+    .logo h1 { font-size: 22px; font-weight: 700; color: #0F2167; }
+    .logo p { font-size: 14px; color: #4A5A8C; margin-top: 4px; }
+    .form-group { margin-bottom: 16px; }
+    label { display: block; font-size: 12px; font-weight: 700; color: #0F2167; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 6px; }
+    input, select { width: 100%; padding: 14px 16px; border: 2px solid #0F2167; border-radius: 14px; font-size: 15px; color: #0F2167; background: #F5F0E8; outline: none; transition: all 0.15s; }
+    input:focus, select:focus { background: #FFFFFF; box-shadow: 3px 3px 0 #3B6CE7; }
+    input::placeholder { color: #7A88B0; }
+    .role-tabs { display: flex; gap: 0; margin-bottom: 20px; border: 2px solid #0F2167; border-radius: 14px; overflow: hidden; }
+    .role-tab { flex: 1; padding: 12px; text-align: center; font-size: 14px; font-weight: 700; cursor: pointer; transition: all 0.15s; background: #F5F0E8; color: #0F2167; border: none; }
+    .role-tab.active { background: #0F2167; color: #FFFFFF; }
+    .role-tab:not(:last-child) { border-right: 2px solid #0F2167; }
+    .btn { width: 100%; padding: 16px; background: #3B6CE7; color: #FFFFFF; border: 2px solid #0F2167; border-radius: 9999px; font-size: 16px; font-weight: 700; cursor: pointer; transition: all 0.15s; box-shadow: 0 4px 0 rgba(15,33,103,0.2); }
+    .btn:hover { background: #2851C5; transform: translateY(-2px); box-shadow: 0 6px 0 rgba(15,33,103,0.2); }
+    .btn:active { transform: translateY(1px); box-shadow: 0 2px 0 rgba(15,33,103,0.2); }
+    .error { background: #FEE; border: 2px solid #E6755D; border-radius: 12px; padding: 12px 16px; font-size: 13px; color: #CC5B43; font-weight: 600; margin-bottom: 16px; display: none; }
+    .install-banner { background: #D4E0F7; border: 2px solid #0F2167; border-radius: 14px; padding: 14px 16px; margin-top: 20px; text-align: center; display: none; }
+    .install-banner p { font-size: 13px; color: #0F2167; font-weight: 600; }
+    .install-banner button { margin-top: 8px; padding: 10px 24px; background: #0F2167; color: #FFFFFF; border: none; border-radius: 9999px; font-size: 13px; font-weight: 700; cursor: pointer; }
+    .back-link { display: block; text-align: center; margin-top: 20px; font-size: 13px; color: #4A5A8C; text-decoration: none; }
+    .back-link:hover { color: #0F2167; }
+  </style>
+</head>
+<body>
+  <div class="login-card">
+    <div class="logo">
+      <div class="logo-icon">
+        <svg viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <rect x="6" y="4" width="20" height="24" rx="3" fill="#3B6CE7"/>
+          <rect x="9" y="8" width="14" height="3" rx="1.5" fill="#FFFFFF"/>
+          <rect x="9" y="13" width="10" height="2" rx="1" fill="#FFFFFF" opacity="0.7"/>
+          <rect x="9" y="17" width="12" height="2" rx="1" fill="#FFFFFF" opacity="0.7"/>
+          <rect x="9" y="21" width="8" height="2" rx="1" fill="#FFFFFF" opacity="0.7"/>
+        </svg>
+      </div>
+      <h1>QRWaiter</h1>
+      <p>Staff Login</p>
+    </div>
+
+    <div class="role-tabs">
+      <button class="role-tab active" onclick="setRole('owner')" id="tab-owner">Owner</button>
+      <button class="role-tab" onclick="setRole('kitchen')" id="tab-kitchen">Kitchen</button>
+    </div>
+
+    <div class="error" id="error"></div>
+
+    <form onsubmit="handleLogin(event)">
+      <div class="form-group">
+        <label for="restaurant">Restaurant Code</label>
+        <input type="text" id="restaurant" placeholder="e.g. haifa" autocomplete="username" required>
+      </div>
+      <div class="form-group" id="password-group">
+        <label for="password" id="password-label">Password</label>
+        <input type="password" id="password" placeholder="Enter your password" autocomplete="current-password" required>
+      </div>
+      <button type="submit" class="btn" id="login-btn">Log In</button>
+    </form>
+
+    <div class="install-banner" id="install-banner">
+      <p>Add QRWaiter to your home screen for quick access</p>
+      <button onclick="installApp()">Add to Home Screen</button>
+    </div>
+
+    <a href="/" class="back-link">Back to QRWaiter.app</a>
+  </div>
+
+  <script>
+    let role = 'owner';
+    let deferredPrompt = null;
+
+    function setRole(r) {
+      role = r;
+      document.getElementById('tab-owner').className = 'role-tab' + (r === 'owner' ? ' active' : '');
+      document.getElementById('tab-kitchen').className = 'role-tab' + (r === 'kitchen' ? ' active' : '');
+      const label = document.getElementById('password-label');
+      const input = document.getElementById('password');
+      if (r === 'kitchen') {
+        label.textContent = 'Kitchen PIN';
+        input.placeholder = 'Enter 4-digit PIN';
+        input.type = 'number';
+        input.inputMode = 'numeric';
+        input.pattern = '[0-9]*';
+      } else {
+        label.textContent = 'Password';
+        input.placeholder = 'Enter your password';
+        input.type = 'password';
+        input.inputMode = '';
+        input.pattern = '';
+      }
+      hideError();
+    }
+
+    function showError(msg) {
+      const el = document.getElementById('error');
+      el.textContent = msg;
+      el.style.display = 'block';
+    }
+    function hideError() {
+      document.getElementById('error').style.display = 'none';
+    }
+
+    async function handleLogin(e) {
+      e.preventDefault();
+      hideError();
+      const slug = document.getElementById('restaurant').value.trim().toLowerCase();
+      const password = document.getElementById('password').value;
+      const btn = document.getElementById('login-btn');
+      btn.textContent = 'Logging in...';
+      btn.disabled = true;
+
+      try {
+        if (role === 'owner') {
+          const res = await fetch('/api/owner/login', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ slug, password })
+          });
+          if (res.ok) {
+            const data = await res.json();
+            localStorage.setItem('ownerToken_' + slug, data.token);
+            window.location.href = '/owner/' + slug;
+          } else {
+            const err = await res.json().catch(() => ({}));
+            showError(err.error || 'Invalid restaurant code or password');
+          }
+        } else {
+          const res = await fetch('/api/kitchen/' + slug + '/login', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ pin: password })
+          });
+          if (res.ok) {
+            const data = await res.json();
+            localStorage.setItem('kitchenToken_' + slug, data.token);
+            window.location.href = '/kitchen/' + slug;
+          } else {
+            const err = await res.json().catch(() => ({}));
+            showError(err.error || 'Invalid restaurant code or PIN');
+          }
+        }
+      } catch (err) {
+        showError('Connection error. Please try again.');
+      }
+
+      btn.textContent = 'Log In';
+      btn.disabled = false;
+    }
+
+    // PWA install prompt
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      deferredPrompt = e;
+      document.getElementById('install-banner').style.display = 'block';
+    });
+
+    function installApp() {
+      if (deferredPrompt) {
+        deferredPrompt.prompt();
+        deferredPrompt.userChoice.then(choice => {
+          if (choice.outcome === 'accepted') {
+            document.getElementById('install-banner').style.display = 'none';
+          }
+          deferredPrompt = null;
+        });
+      }
+    }
+
+    // Register service worker
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('/sw.js').catch(() => {});
+    }
+
+    // Auto-fill slug from URL param
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('r')) document.getElementById('restaurant').value = params.get('r');
+    if (params.get('role') === 'kitchen') setRole('kitchen');
+  </script>
+</body>
+</html>

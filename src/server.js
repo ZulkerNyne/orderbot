@@ -911,6 +911,7 @@ function sanitizeRestaurant(r) {
   return safe;
 }
 
+app.get('/login', (req, res) => res.sendFile(path.join(__dirname, '..', 'public', 'login.html')));
 app.get('/admin', (req, res) => res.sendFile(path.join(__dirname, '..', 'public', 'admin.html')));
 app.get('/owner/:slug', (req, res) => res.sendFile(path.join(__dirname, '..', 'public', 'owner.html')));
 app.get('/kitchen/:slug', (req, res) => res.sendFile(path.join(__dirname, '..', 'public', 'kitchen.html')));
