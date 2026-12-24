@@ -107,6 +107,24 @@
 
     <div class="tab-content active" id="tab-overview">
       <div class="stats" id="ownerStats"></div>
+      <div class="card" id="staffLinksCard" style="margin-bottom:16px;display:none">
+        <h3>Staff Access Links</h3>
+        <p style="color:#4A5A8C;font-size:13px;margin-bottom:12px">Share these secure links with your staff. They include a secret key that prevents unauthorized access.</p>
+        <div style="margin-bottom:10px">
+          <label style="font-size:12px;font-weight:700;color:#0F2167;text-transform:uppercase;letter-spacing:0.5px">Kitchen Display</label>
+          <div style="display:flex;gap:8px;align-items:center;margin-top:4px">
+            <input id="kitchenLink" readonly style="flex:1;padding:10px 12px;background:#F5F0E8;border:2px solid #0F2167;border-radius:10px;font-size:13px;color:#0F2167;font-family:monospace">
+            <button class="btn btn-sm" onclick="copyLink('kitchenLink')" style="white-space:nowrap">Copy</button>
+          </div>
+        </div>
+        <div>
+          <label style="font-size:12px;font-weight:700;color:#0F2167;text-transform:uppercase;letter-spacing:0.5px">Owner Dashboard</label>
+          <div style="display:flex;gap:8px;align-items:center;margin-top:4px">
+            <input id="ownerLink" readonly style="flex:1;padding:10px 12px;background:#F5F0E8;border:2px solid #0F2167;border-radius:10px;font-size:13px;color:#0F2167;font-family:monospace">
+            <button class="btn btn-sm" onclick="copyLink('ownerLink')" style="white-space:nowrap">Copy</button>
+          </div>
+        </div>
+      </div>
       <div class="card"><h3>Recent Orders</h3><div id="recentOrders"></div></div>
     </div>
 
@@ -289,6 +307,24 @@
           <div class="status status-${o.status}">${o.status.replace(/_/g,' ')}</div>
         </div>
       `).join('') || '<p style="color:#64748b">No orders yet</p>';
+
+      const linksRes = await apiFetch(`/api/owner/${restaurant.slug}/access-links`);
+      if (linksRes) {
+        const keys = await linksRes.json();
+        const base = window.location.origin;
+        document.getElementById('kitchenLink').value = `${base}/kitchen/${restaurant.slug}?key=${keys.kitchenAccessKey}`;
+        document.getElementById('ownerLink').value = `${base}/owner/${restaurant.slug}?key=${keys.ownerAccessKey}`;
+        document.getElementById('staffLinksCard').style.display = 'block';
+      }
+    }
+
+    function copyLink(inputId) {
+      const input = document.getElementById(inputId);
+      navigator.clipboard.writeText(input.value).then(() => {
+        const btn = input.nextElementSibling;
+        btn.textContent = 'Copied!';
+        setTimeout(() => btn.textContent = 'Copy', 2000);
+      });
     }
 
     async function loadMenu() {

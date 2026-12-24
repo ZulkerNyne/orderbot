@@ -374,15 +374,7 @@
 
       <!-- Checkout Form (shown after clicking Place Order) -->
       <div class="checkout-sheet" id="checkoutSheet">
-        <div style="font-family:'Lilita One',sans-serif;font-size:1.1rem;font-weight:600;margin:16px 0 12px">Order Type</div>
-        <div class="type-btns">
-          <div class="type-btn active" data-type="dine_in" onclick="setType('dine_in',this)">Dine In</div>
-          <div class="type-btn" data-type="pickup" onclick="setType('pickup',this)">Pickup</div>
-          <div class="type-btn" data-type="delivery" onclick="setType('delivery',this)">Delivery</div>
-        </div>
-        <div id="deliveryFields" style="display:none">
-          <div class="checkout-field"><label>Delivery Address</label><input type="text" id="addressInput" placeholder="123 Main St, City"></div>
-        </div>
+        <input type="hidden" id="addressInput" value="">
         <div class="checkout-field"><label>Your Name <span class="required-star">*</span></label><input type="text" id="nameInput" placeholder="Your name" required></div>
         <div class="checkout-field"><label>Phone Number <span style="font-size:0.75rem;color:#7A88B0">(for order updates)</span></label><input type="tel" id="phoneInput" placeholder="(555) 123-4567"></div>
 
@@ -425,7 +417,7 @@
       </div>
       <div class="status-step">
         <div class="status-dot" id="dot-ready"></div>
-        <span class="status-label" id="label-ready">Ready for pickup</span>
+        <span class="status-label" id="label-ready">Ready! Come to the counter</span>
       </div>
     </div>
 
@@ -479,7 +471,6 @@
     let cart = [];
     let selectedItem = null;
     let modalQty = 1;
-    let orderType = 'dine_in';
     let paymentMethod = 'counter';
     let stripeObj = null;
     let paymentRequest = null;
@@ -810,13 +801,6 @@
       renderCartItems();
     }
 
-    function setType(type, el) {
-      orderType = type;
-      document.querySelectorAll('.type-btn[data-type]').forEach(b => b.classList.remove('active'));
-      el.classList.add('active');
-      document.getElementById('deliveryFields').style.display = type === 'delivery' ? 'block' : 'none';
-    }
-
     function setPayment(method, el) {
       paymentMethod = method;
       document.querySelectorAll('.type-btn[data-pay]').forEach(b => b.classList.remove('active'));
@@ -844,11 +828,6 @@
       const address = document.getElementById('addressInput').value.trim();
       const orderNote = document.getElementById('orderNote').value.trim();
 
-      if (orderType === 'delivery' && !address) {
-        showToast('Please enter delivery address');
-        return;
-      }
-
       const items = cart.map(c => ({ id: c.id, name: c.name, price: c.price, qty: c.qty }));
       const specialInstructions = [];
       cart.forEach(c => { if (c.note) specialInstructions.push(`${c.name}: ${c.note}`); });
@@ -856,7 +835,7 @@
 
       const body = {
         phone, name, items, specialInstructions,
-        deliveryType: orderType, address: address || null,
+        deliveryType: 'dine_in', address: null,
         paymentMethod: paymentMethod || 'counter', tableNumber: tableNum || null,
       };
 

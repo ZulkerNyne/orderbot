@@ -227,7 +227,8 @@
     }
 
     function orderCard(o, stage) {
-      const typeBadge = `<span class="type-badge type-${o.type}">${o.type === 'dine_in' ? 'Table ' + o.tableNumber : o.type === 'delivery' ? 'Delivery' : 'Pickup'}</span>`;
+      const tableTag = o.tableNumber ? `<span class="type-badge type-dine_in">Table ${o.tableNumber}</span>` : '';
+      const typeBadge = `<span class="type-badge type-${o.type}">${o.type === 'dine_in' ? 'Dine In' : o.type === 'delivery' ? 'Delivery' : 'Pickup'}</span>`;
       const items = o.items.map(i => `<li>· ${i.name} x${i.qty}</li>`).join('');
       const special = o.specialInstructions?.length ? o.specialInstructions.map(s => `<div class="special">⚠ ${s}</div>`).join('') : '';
       const addr = o.type === 'delivery' && o.address ? `<div class="address">${o.address}</div>` : '';
@@ -240,10 +241,10 @@
       else if (o.status === 'out_for_delivery') actions = `<button class="btn-done" onclick="updateStatus('${o.id}','delivered')">Delivered</button>`;
 
       return `<div class="order-card${special ? ' urgent' : ''}">
-        <div class="header"><span class="id">${o.shortId}</span>${typeBadge}<span class="time">${new Date(o.createdAt).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'})}</span></div>
+        <div class="header"><span class="id">${o.shortId}</span>${tableTag}${typeBadge}<span class="time">${new Date(o.createdAt).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'})}</span></div>
         <ul class="items">${items}</ul>
         ${special}${addr}
-        <div class="total">$${o.subtotal.toFixed(2)} · ${o.paymentMethod}</div>
+        <div class="total">$${o.subtotal.toFixed(2)} · ${o.paymentMethod === 'counter' ? '💳 Pay at Counter' : o.paymentMethod === 'google_pay' ? '✅ Paid (Google Pay)' : o.paymentMethod === 'card' ? '💳 Card' : o.paymentMethod === 'cash' ? '💵 Cash' : o.paymentMethod}</div>
         <div class="actions">${actions}</div>
       </div>`;
     }

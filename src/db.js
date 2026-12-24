@@ -1,5 +1,6 @@
 const fs = require('fs');
 const path = require('path');
+const crypto = require('crypto');
 const { v4: uuidv4 } = require('uuid');
 
 const DB_PATH = path.join(__dirname, '..', 'data');
@@ -22,7 +23,13 @@ function getRestaurant(id) {
 }
 
 function getRestaurantBySlug(slug) {
-  return getAllRestaurants().find(r => r.slug === slug);
+  const r = getAllRestaurants().find(r => r.slug === slug);
+  if (r && !r.kitchenAccessKey) {
+    r.kitchenAccessKey = crypto.randomBytes(6).toString('hex');
+    r.ownerAccessKey = crypto.randomBytes(6).toString('hex');
+    updateRestaurant(r.id, { kitchenAccessKey: r.kitchenAccessKey, ownerAccessKey: r.ownerAccessKey });
+  }
+  return r;
 }
 
 function getRestaurantByPhone(whatsappNumber) {
@@ -56,6 +63,8 @@ function createRestaurant(data) {
     logo: data.logo || '🍔',
     address: data.address || '',
     businessHours: data.businessHours || '9:00 AM - 10:00 PM',
+    kitchenAccessKey: data.kitchenAccessKey || crypto.randomBytes(6).toString('hex'),
+    ownerAccessKey: data.ownerAccessKey || crypto.randomBytes(6).toString('hex'),
     active: true,
     createdAt: new Date().toISOString(),
     tables: data.tables || 10,

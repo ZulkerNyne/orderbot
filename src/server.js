@@ -348,7 +348,7 @@ app.post('/api/kitchen/:slug/login', authLimiter, async (req, res) => {
     db.updateRestaurant(restaurant.id, { kitchenPin: await bcrypt.hash(pin, 10) });
   }
   const token = signToken({ role: 'kitchen', restaurantId: restaurant.id, slug: restaurant.slug });
-  res.json({ token });
+  res.json({ token, kitchenAccessKey: restaurant.kitchenAccessKey });
 });
 
 function requireKitchenOrOwner(req, res, next) {
@@ -434,7 +434,16 @@ app.post('/api/owner/login', async (req, res) => {
     db.updateRestaurant(restaurant.id, { ownerPassword: await bcrypt.hash(password, 10) });
   }
   const token = signToken({ role: 'owner', restaurantId: restaurant.id, slug: restaurant.slug });
-  res.json({ token, restaurant: sanitizeRestaurant(restaurant) });
+  res.json({ token, restaurant: sanitizeRestaurant(restaurant), ownerAccessKey: restaurant.ownerAccessKey, kitchenAccessKey: restaurant.kitchenAccessKey });
+});
+
+app.get('/api/owner/:slug/access-links', verifyToken, requireOwner, (req, res) => {
+  const restaurant = db.getRestaurantBySlug(req.params.slug);
+  if (!restaurant) return res.status(404).json({ error: 'Not found' });
+  res.json({
+    ownerAccessKey: restaurant.ownerAccessKey,
+    kitchenAccessKey: restaurant.kitchenAccessKey,
+  });
 });
 
 app.get('/api/owner/:slug/stats', verifyToken, requireOwner, (req, res) => {
@@ -937,14 +946,30 @@ app.get('/api/owner/:slug/reviews', verifyToken, requireOwner, (req, res) => {
 // ══════════════════════════════════════
 function sanitizeRestaurant(r) {
   if (!r) return null;
-  const { ownerPassword, whatsappToken, kitchenPin, ...safe } = r;
+  const { ownerPassword, whatsappToken, kitchenPin, kitchenAccessKey, ownerAccessKey, ...safe } = r;
   return safe;
 }
 
 app.get('/login', (req, res) => res.sendFile(path.join(__dirname, '..', 'public', 'login.html')));
 app.get('/admin', (req, res) => res.sendFile(path.join(__dirname, '..', 'public', 'admin.html')));
-app.get('/owner/:slug', (req, res) => res.sendFile(path.join(__dirname, '..', 'public', 'owner.html')));
-app.get('/kitchen/:slug', (req, res) => res.sendFile(path.join(__dirname, '..', 'public', 'kitchen.html')));
+app.get('/owner/:slug', (req, res) => {
+  const restaurant = db.getRestaurantBySlug(req.params.slug);
+  if (!restaurant) return res.status(404).send('Not found');
+  const key = req.query.key;
+  if (restaurant.ownerAccessKey && key !== restaurant.ownerAccessKey) {
+    return res.status(403).send('<!DOCTYPE html><html><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Access Denied</title><style>*{margin:0;padding:0;box-sizing:border-box}body{font-family:system-ui,sans-serif;background:#F5F0E8;min-height:100vh;display:flex;align-items:center;justify-content:center;color:#0F2167}.card{background:#fff;border:2px solid #0F2167;border-radius:20px;padding:40px;text-align:center;max-width:400px;box-shadow:4px 5px 0 rgba(15,33,103,.1)}h1{font-size:1.5rem;margin-bottom:8px}p{color:#4A5A8C;font-size:.9rem}</style></head><body><div class="card"><h1>Access Denied</h1><p>This dashboard requires a valid access link. Please use the link provided by your admin.</p></div></body></html>');
+  }
+  res.sendFile(path.join(__dirname, '..', 'public', 'owner.html'));
+});
+app.get('/kitchen/:slug', (req, res) => {
+  const restaurant = db.getRestaurantBySlug(req.params.slug);
+  if (!restaurant) return res.status(404).send('Not found');
+  const key = req.query.key;
+  if (restaurant.kitchenAccessKey && key !== restaurant.kitchenAccessKey) {
+    return res.status(403).send('<!DOCTYPE html><html><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Access Denied</title><style>*{margin:0;padding:0;box-sizing:border-box}body{font-family:system-ui,sans-serif;background:#F5F0E8;min-height:100vh;display:flex;align-items:center;justify-content:center;color:#0F2167}.card{background:#fff;border:2px solid #0F2167;border-radius:20px;padding:40px;text-align:center;max-width:400px;box-shadow:4px 5px 0 rgba(15,33,103,.1)}h1{font-size:1.5rem;margin-bottom:8px}p{color:#4A5A8C;font-size:.9rem}</style></head><body><div class="card"><h1>Access Denied</h1><p>This kitchen display requires a valid access link. Please use the link provided by your admin.</p></div></body></html>');
+  }
+  res.sendFile(path.join(__dirname, '..', 'public', 'kitchen.html'));
+});
 app.get('/order/:slug', (req, res) => res.sendFile(path.join(__dirname, '..', 'public', 'index.html')));
 
 app.get('/api/restaurant/:slug', (req, res) => {

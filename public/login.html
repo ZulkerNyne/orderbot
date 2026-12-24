@@ -135,7 +135,7 @@
           if (res.ok) {
             const data = await res.json();
             localStorage.setItem('ownerToken_' + slug, data.token);
-            window.location.href = '/owner/' + slug;
+            window.location.href = '/owner/' + slug + (data.ownerAccessKey ? '?key=' + data.ownerAccessKey : '');
           } else {
             const err = await res.json().catch(() => ({}));
             showError(err.error || 'Invalid restaurant code or password');
@@ -149,7 +149,7 @@
           if (res.ok) {
             const data = await res.json();
             localStorage.setItem('kitchenToken_' + slug, data.token);
-            window.location.href = '/kitchen/' + slug;
+            window.location.href = '/kitchen/' + slug + (data.kitchenAccessKey ? '?key=' + data.kitchenAccessKey : '');
           } else {
             const err = await res.json().catch(() => ({}));
             showError(err.error || 'Invalid restaurant code or PIN');
