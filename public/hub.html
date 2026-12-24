@@ -67,6 +67,8 @@
       box-shadow: 4px 6px 0 #0F2167;
     }
     .card .icon { font-size: 2rem; }
+    .card .icon img { width: 48px; height: 48px; object-fit: contain; }
+    .card.primary .icon img { width: 56px; height: 56px; }
     .card .label { font-family: 'Lilita One', sans-serif; font-size: .95rem; line-height: 1.2; }
     .card .sub { font-size: .72rem; color: #4A5A8C; font-weight: 500; }
     .card.primary { background: #3B6CE7; color: #fff; border-color: #0F2167; }
@@ -304,31 +306,31 @@
 
   <div class="grid">
     <a class="card primary full-width" id="menuBtn">
-      <div class="icon">📋</div>
+      <div class="icon"><img src="/icons/menu-order.png" alt="Menu"></div>
       <div class="label">View Menu & Order</div>
       <div class="sub">Browse, customize & checkout</div>
     </a>
 
     <div class="card wifi" onclick="showWifi()">
-      <div class="icon">📶</div>
+      <div class="icon"><img src="/icons/wifi.png" alt="WiFi"></div>
       <div class="label">WiFi</div>
       <div class="sub">Connect free</div>
     </div>
 
     <div class="card loyalty" onclick="showLoyalty()">
-      <div class="icon">💳</div>
+      <div class="icon"><img src="/icons/loyalty.png" alt="Loyalty"></div>
       <div class="label">Loyalty Card</div>
       <div class="sub" id="stampCount">0/10 stamps</div>
     </div>
 
     <a class="card game" id="gameBtn">
-      <div class="icon">🎮</div>
+      <div class="icon"><img src="/icons/games.png" alt="Games"></div>
       <div class="label">Game Arcade</div>
       <div class="sub">Compete with other tables!</div>
     </a>
 
     <div class="card specials" onclick="showSpecials()">
-      <div class="icon">⭐</div>
+      <div class="icon"><img src="/icons/specials.png" alt="Specials"></div>
       <div class="label">Today's Specials</div>
       <div class="sub" id="specialsCount">See deals</div>
     </div>
@@ -336,11 +338,11 @@
 
   <div class="bottom-row">
     <div class="card" onclick="showCallServer()">
-      <div class="icon">🔔</div>
+      <div class="icon"><img src="/icons/call-server.png" alt="Call Server"></div>
       <div class="label">Call Server</div>
     </div>
     <a class="card" id="reviewBtn">
-      <div class="icon">⭐</div>
+      <div class="icon"><img src="/icons/review.png" alt="Review"></div>
       <div class="label">Leave Review</div>
     </a>
     <a class="card" id="socialBtn" style="display:none">
@@ -352,12 +354,12 @@
   <!-- WiFi Modal -->
   <div class="wifi-modal" id="wifiModal" onclick="if(event.target===this)closeWifi()">
     <div class="wifi-box">
-      <div class="wifi-icon">📶</div>
+      <div class="wifi-icon"><img src="/icons/wifi.png" alt="WiFi" style="width:64px;height:64px"></div>
       <h2>Free WiFi</h2>
       <div class="net-name" id="wifiName">Loading...</div>
       <div class="pw-label">Password</div>
       <div class="pw" id="wifiPass" onclick="copyWifiPass()">Loading...</div>
-      <button class="copy-btn" onclick="copyWifiPass()">📋 Copy Password</button>
+      <button class="copy-btn" onclick="copyWifiPass()">Copy Password</button>
       <button class="close-btn" onclick="closeWifi()">Close</button>
     </div>
   </div>
@@ -366,7 +368,7 @@
   <div class="call-modal" id="callModal" onclick="if(event.target===this)closeCall()">
     <div class="call-box">
       <div id="callForm">
-        <div class="call-icon">🔔</div>
+        <div class="call-icon"><img src="/icons/call-server.png" alt="Call" style="width:64px;height:64px"></div>
         <h2>Need Help?</h2>
         <p style="color:#4A5A8C;font-size:.85rem;margin-bottom:4px" id="callTableLabel"></p>
         <div class="call-options">
@@ -403,7 +405,7 @@
 
   <!-- Specials Section -->
   <div class="specials-section" id="specialsSection">
-    <h3>⭐ Today's Specials</h3>
+    <h3>Today's Specials</h3>
     <div id="specialsList"></div>
   </div>
 
