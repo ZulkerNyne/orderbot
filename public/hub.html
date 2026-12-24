@@ -45,6 +45,7 @@
       padding: 0 16px;
       max-width: 440px;
       margin: 0 auto;
+      align-items: stretch;
     }
     .card {
       background: #FFFFFF;
@@ -78,14 +79,7 @@
     .card.wifi { background: #E3F2FD; }
     .card.specials { background: #FFF8E1; }
     .full-width { grid-column: 1 / -1; }
-    .bottom-row {
-      display: flex;
-      gap: 12px;
-      padding: 0 16px;
-      max-width: 440px;
-      margin: 12px auto 0;
-    }
-    .bottom-row .card { flex: 1; padding: 14px 10px; }
+    .card.half-height { padding: 14px 10px; }
     .wifi-modal {
       display: none;
       position: fixed;
@@ -323,24 +317,23 @@
       <div class="sub" id="stampCount">0/10 stamps</div>
     </div>
 
-
     <div class="card specials" onclick="showSpecials()">
       <div class="icon"><img src="/icons/specials.png" alt="Specials"></div>
       <div class="label">Today's Specials</div>
       <div class="sub" id="specialsCount">See deals</div>
     </div>
-  </div>
 
-  <div class="bottom-row">
-    <div class="card" onclick="showCallServer()">
+    <div class="card half-height" onclick="showCallServer()">
       <div class="icon"><img src="/icons/call-server.png" alt="Call Server"></div>
       <div class="label">Call Server</div>
     </div>
-    <a class="card" id="reviewBtn">
+
+    <a class="card half-height" id="reviewBtn">
       <div class="icon"><img src="/icons/review.png" alt="Review"></div>
       <div class="label">Leave Review</div>
     </a>
-    <a class="card" id="socialBtn" style="display:none">
+
+    <a class="card half-height" id="socialBtn" style="display:none">
       <div class="icon">📱</div>
       <div class="label">Follow Us</div>
     </a>
