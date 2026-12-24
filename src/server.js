@@ -12,9 +12,41 @@ const multer = require('multer');
 const sharp = require('sharp');
 const { S3Client, PutObjectCommand, DeleteObjectCommand } = require('@aws-sdk/client-s3');
 
+const crypto = require('crypto');
 const bcrypt = require('bcryptjs');
 const db = require('./db');
 const agent = require('./services/ai-agent');
+
+// ── Table session tokens (spam protection) ──
+const tableSessions = new Map();
+const TABLE_SESSION_TTL = 2 * 60 * 60 * 1000; // 2 hours
+
+function createTableSession(slug, tableNum) {
+  const token = crypto.randomBytes(16).toString('hex');
+  const key = `${slug}:${tableNum}:${token}`;
+  tableSessions.set(key, { slug, tableNum, createdAt: Date.now() });
+  return token;
+}
+
+function validateTableSession(slug, tableNum, token) {
+  if (!token) return false;
+  const key = `${slug}:${tableNum}:${token}`;
+  const session = tableSessions.get(key);
+  if (!session) return false;
+  if (Date.now() - session.createdAt > TABLE_SESSION_TTL) {
+    tableSessions.delete(key);
+    return false;
+  }
+  return true;
+}
+
+// Clean up expired sessions every 30 minutes
+setInterval(() => {
+  const now = Date.now();
+  for (const [key, session] of tableSessions) {
+    if (now - session.createdAt > TABLE_SESSION_TTL) tableSessions.delete(key);
+  }
+}, 30 * 60 * 1000);
 
 const app = express();
 const server = http.createServer(app);
@@ -349,7 +381,14 @@ async function ensureDemoRestaurant() {
 // VISUAL MENU
 // ══════════════════════════════════════
 app.get('/menu/:slug', (req, res) => {
-  res.sendFile(require('path').join(__dirname, '..', 'public', 'menu.html'));
+  const table = req.query.table;
+  const token = req.query.token;
+  if (table && token) {
+    const menuHtml = require('fs').readFileSync(path.join(__dirname, '..', 'public', 'menu.html'), 'utf8');
+    const injected = menuHtml.replace('</head>', `<script>window.TABLE_TOKEN='${token}';</script></head>`);
+    return res.send(injected);
+  }
+  res.sendFile(path.join(__dirname, '..', 'public', 'menu.html'));
 });
 
 app.get('/api/menu/:slug', (req, res) => {
@@ -362,8 +401,11 @@ app.get('/api/menu/:slug', (req, res) => {
 app.post('/api/menu-order/:slug', orderLimiter, (req, res) => {
   const restaurant = db.getRestaurantBySlug(req.params.slug);
   if (!restaurant) return res.status(404).json({ error: 'Restaurant not found' });
-  const { phone, name, items, specialInstructions, deliveryType, address, paymentMethod, tableNumber } = req.body;
+  const { phone, name, items, specialInstructions, deliveryType, address, paymentMethod, tableNumber, tableToken } = req.body;
   if (!items || !Array.isArray(items) || !items.length || items.length > 50) return res.status(400).json({ error: 'Invalid order items' });
+  if (tableNumber && !validateTableSession(req.params.slug, tableNumber, tableToken)) {
+    return res.status(403).json({ error: 'Invalid or expired session. Please scan the QR code again.' });
+  }
 
   const cleanName = sanitize((name || 'Guest').slice(0, 100));
   const cleanPhone = sanitize((phone || 'web-' + Date.now()).slice(0, 30));
@@ -904,8 +946,9 @@ app.get('/table/:slug/:tableNum', (req, res) => {
   const restaurant = db.getRestaurantBySlug(req.params.slug);
   if (!restaurant) return res.status(404).send('Restaurant not found');
   const table = req.params.tableNum;
+  const sessionToken = createTableSession(restaurant.slug, table);
   const hubHtml = require('fs').readFileSync(path.join(__dirname, '..', 'public', 'hub.html'), 'utf8');
-  const injected = hubHtml.replace('</head>', `<script>window.SLUG='${restaurant.slug}';window.TABLE='${table}';</script></head>`);
+  const injected = hubHtml.replace('</head>', `<script>window.SLUG='${restaurant.slug}';window.TABLE='${table}';window.TABLE_TOKEN='${sessionToken}';</script></head>`);
   res.send(injected);
 });
 
