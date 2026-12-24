@@ -146,11 +146,7 @@
       if (r) {
         restaurant = r;
         document.getElementById('loginRestName').textContent = r.name;
-        document.getElementById('navbar').innerHTML = `
-          <a href="/menu/${slug}">Menu</a>
-          <a href="/kitchen/${slug}" class="active">Kitchen</a>
-          <a href="/owner/${slug}">Owner</a>
-        `;
+        document.getElementById('navbar').style.display = 'none';
         const saved = localStorage.getItem('kitchenToken_' + slug);
         if (saved) { kitchenToken = saved; autoKitchenLogin(); }
       } else {

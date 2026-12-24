@@ -491,11 +491,7 @@
         badge.style.display = 'inline-block';
       }
 
-      document.getElementById('navbar').innerHTML = `
-        <a href="/order/${slug}${tableNum ? '?table=' + tableNum : ''}">Chat</a>
-        <a href="/menu/${slug}${tableNum ? '?table=' + tableNum : ''}" class="active">Menu</a>
-        <a href="/kitchen/${slug}">Kitchen</a>
-      `;
+      document.getElementById('navbar').style.display = 'none';
 
       const menuRes = await fetch(`/api/menu/${slug}`);
       if (menuRes.ok) {

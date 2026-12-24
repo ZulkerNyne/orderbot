@@ -248,7 +248,7 @@
       document.getElementById('dashboard').style.display = 'block';
       document.getElementById('dashTitle').textContent = `${restaurant.logo} ${restaurant.name}`;
       document.getElementById('navbar').innerHTML = `
-        <a href="/order/${restaurant.slug}">Order</a>
+        <a href="/menu/${restaurant.slug}">Menu</a>
         <a href="/kitchen/${restaurant.slug}">Kitchen</a>
         <a href="/owner/${restaurant.slug}" class="active">Owner</a>
       `;

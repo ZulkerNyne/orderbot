@@ -907,7 +907,7 @@ app.get('/api/owner/:slug/reviews', verifyToken, requireOwner, (req, res) => {
 // ══════════════════════════════════════
 function sanitizeRestaurant(r) {
   if (!r) return null;
-  const { ownerPassword, whatsappToken, ...safe } = r;
+  const { ownerPassword, whatsappToken, kitchenPin, ...safe } = r;
   return safe;
 }
 

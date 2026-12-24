@@ -94,12 +94,7 @@
       document.getElementById('logo').textContent = r.logo || '🍔';
       document.title = `${r.name} — Order`;
       const tq = tableNum ? '?table=' + tableNum : '';
-      document.getElementById('navbar').innerHTML = `
-        <a href="/order/${slug}${tq}" class="active">Order</a>
-        <a href="/menu/${slug}${tq}">Menu</a>
-        <a href="/kitchen/${slug}">Kitchen</a>
-        <a href="/owner/${slug}">Owner</a>
-      `;
+      document.getElementById('navbar').style.display = 'none';
     }).catch(() => {});
 
     function time() { return new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }); }
