@@ -947,13 +947,15 @@ app.post('/api/hub/:slug/call-server', (req, res) => {
 app.put('/api/owner/:slug/hub-settings', verifyToken, requireOwner, (req, res) => {
   const restaurant = db.getRestaurantBySlug(req.params.slug);
   if (!restaurant) return res.status(404).json({ error: 'Not found' });
-  const { wifiName, wifiPassword, dailySpecials, loyaltyStamps, instagramUrl, socialUrl } = req.body;
+  const { wifiName, wifiPassword, dailySpecials, loyaltyStamps, instagramUrl, tiktokUrl, facebookUrl, socialUrl } = req.body;
   const updates = {};
   if (wifiName !== undefined) updates.wifiName = wifiName;
   if (wifiPassword !== undefined) updates.wifiPassword = wifiPassword;
   if (dailySpecials !== undefined) updates.dailySpecials = dailySpecials;
   if (loyaltyStamps !== undefined) updates.loyaltyStamps = loyaltyStamps;
   if (instagramUrl !== undefined) updates.instagramUrl = instagramUrl;
+  if (tiktokUrl !== undefined) updates.tiktokUrl = tiktokUrl;
+  if (facebookUrl !== undefined) updates.facebookUrl = facebookUrl;
   if (socialUrl !== undefined) updates.socialUrl = socialUrl;
   db.updateRestaurant(restaurant.id, updates);
   res.json({ success: true });

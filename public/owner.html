@@ -183,7 +183,8 @@
       <div class="card">
         <h3>📱 Social Media</h3>
         <p style="color:#4A5A8C;font-size:13px;margin-bottom:12px">Show a "Follow Us" button on the QR hub.</p>
-        <div class="form-row"><input id="hubInstagram" placeholder="Instagram URL"><input id="hubSocial" placeholder="Other social URL"></div>
+        <div class="form-row"><input id="hubInstagram" placeholder="Instagram URL (e.g. https://instagram.com/yourcafe)"><input id="hubTiktok" placeholder="TikTok URL (e.g. https://tiktok.com/@yourcafe)"></div>
+        <div class="form-row"><input id="hubFacebook" placeholder="Facebook URL"><input id="hubSocial" placeholder="Other social URL"></div>
         <button class="btn" onclick="saveHubSettings()">Save All Hub Settings</button>
       </div>
     </div>
@@ -483,6 +484,8 @@
       document.getElementById('hubWifiPass').value = restaurant.wifiPassword || '';
       document.getElementById('hubLoyaltyStamps').value = restaurant.loyaltyStamps || 10;
       document.getElementById('hubInstagram').value = restaurant.instagramUrl || '';
+      document.getElementById('hubTiktok').value = restaurant.tiktokUrl || '';
+      document.getElementById('hubFacebook').value = restaurant.facebookUrl || '';
       document.getElementById('hubSocial').value = restaurant.socialUrl || '';
       hubSpecials = restaurant.dailySpecials || [];
       renderSpecials();
@@ -522,6 +525,8 @@
         wifiPassword: document.getElementById('hubWifiPass').value.trim(),
         loyaltyStamps: parseInt(document.getElementById('hubLoyaltyStamps').value) || 10,
         instagramUrl: document.getElementById('hubInstagram').value.trim(),
+        tiktokUrl: document.getElementById('hubTiktok').value.trim(),
+        facebookUrl: document.getElementById('hubFacebook').value.trim(),
         socialUrl: document.getElementById('hubSocial').value.trim(),
         dailySpecials: hubSpecials,
       };
