@@ -8,6 +8,7 @@
   <meta name="theme-color" content="#0F2167">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <script src="https://js.stripe.com/v3/"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
@@ -386,10 +387,13 @@
         <div class="checkout-field"><label>Phone Number <span style="font-size:0.75rem;color:#7A88B0">(for order updates)</span></label><input type="tel" id="phoneInput" placeholder="(555) 123-4567"></div>
 
         <div style="font-family:'Fredoka',sans-serif;font-size:1.1rem;font-weight:600;margin:16px 0 12px">Payment</div>
-        <div class="type-btns">
-          <div class="type-btn active" data-pay="cash" onclick="setPayment('cash',this)">Cash</div>
-          <div class="type-btn" data-pay="card" onclick="setPayment('card',this)">Card</div>
+        <div id="paymentRequestBtnWrap" style="display:none;margin-bottom:10px">
+          <div id="paymentRequestBtn" style="height:44px;border-radius:12px;overflow:hidden"></div>
         </div>
+        <div class="type-btns">
+          <div class="type-btn active" data-pay="counter" onclick="setPayment('counter',this)">💳 Pay at Counter</div>
+        </div>
+        <p style="font-size:0.75rem;color:#7A88B0;margin-top:6px;text-align:center" id="payHint">Order now, pay when you pick up</p>
       </div>
 
       <div class="upsell-section" id="upsellSection" style="display:none">
@@ -476,7 +480,9 @@
     let selectedItem = null;
     let modalQty = 1;
     let orderType = 'dine_in';
-    let paymentMethod = 'cash';
+    let paymentMethod = 'counter';
+    let stripeObj = null;
+    let paymentRequest = null;
     let checkoutOpen = false;
 
     async function init() {
@@ -505,6 +511,55 @@
       renderCategories();
       renderMenu();
       if (tableNum) document.getElementById('callServerFab').style.display = 'flex';
+      initStripePayment();
+    }
+
+    async function initStripePayment() {
+      try {
+        const res = await fetch('/api/stripe-key');
+        const { publishableKey, configured } = await res.json();
+        if (!configured || !publishableKey) return;
+        stripeObj = Stripe(publishableKey);
+        paymentRequest = stripeObj.paymentRequest({
+          country: 'CA',
+          currency: 'cad',
+          total: { label: restaurant.name || 'Order', amount: 100 },
+          requestPayerName: true,
+        });
+        const canMake = await paymentRequest.canMakePayment();
+        if (canMake) {
+          const elements = stripeObj.elements();
+          const prButton = elements.create('paymentRequestButton', { paymentRequest });
+          prButton.mount('#paymentRequestBtn');
+          document.getElementById('paymentRequestBtnWrap').style.display = 'block';
+          document.getElementById('payHint').textContent = 'Or pay at the counter when you pick up';
+
+          paymentRequest.on('paymentmethod', async (ev) => {
+            const total = cart.reduce((s, c) => s + c.price * c.qty, 0) * 1.05;
+            const intentRes = await fetch(`/api/payment-intent/${slug}`, {
+              method: 'POST', headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ amount: total, orderId: currentOrderId || '' })
+            });
+            const { clientSecret, error } = await intentRes.json();
+            if (error) { ev.complete('fail'); showToast('Payment failed'); return; }
+            const { paymentIntent, error: confirmError } = await stripeObj.confirmCardPayment(
+              clientSecret, { payment_method: ev.paymentMethod.id }, { handleActions: false }
+            );
+            if (confirmError) { ev.complete('fail'); showToast('Payment failed'); return; }
+            ev.complete('success');
+            paymentMethod = 'google_pay';
+            showToast('Payment successful!');
+          });
+        }
+      } catch (e) {
+        // Stripe not available, keep counter-only
+      }
+    }
+
+    function updatePaymentRequestTotal() {
+      if (!paymentRequest) return;
+      const total = cart.reduce((s, c) => s + c.price * c.qty, 0) * 1.05;
+      paymentRequest.update({ total: { label: restaurant.name || 'Order', amount: Math.round(total * 100) } });
     }
 
     function renderCategories() {
@@ -701,6 +756,7 @@
       document.getElementById('cartCount').textContent = count;
       document.getElementById('cartTotal').textContent = `$${total.toFixed(2)}`;
       document.getElementById('cartBar').classList.toggle('show', count > 0);
+      updatePaymentRequestTotal();
     }
 
     function openCart() {
@@ -801,7 +857,7 @@
       const body = {
         phone, name, items, specialInstructions,
         deliveryType: orderType, address: address || null,
-        paymentMethod, tableNumber: tableNum || null,
+        paymentMethod: paymentMethod || 'counter', tableNumber: tableNum || null,
       };
 
       try {
@@ -817,7 +873,7 @@
           document.getElementById('confirmOrderId').textContent = `Order #${data.shortId}`;
           document.getElementById('confirmEta').textContent = `Estimated ready in ${data.estimatedMinutes} minutes`;
           document.getElementById('confirmIcon').textContent = '✓';
-          document.getElementById('confirmTitle').textContent = 'Order Placed!';
+          document.getElementById('confirmTitle').textContent = paymentMethod === 'counter' ? 'Order Placed! Pay at Counter' : 'Order Placed & Paid!';
           document.getElementById('keepOpenMsg').style.display = 'block';
           document.getElementById('reviewBox').classList.remove('show');
           document.getElementById('reviewThanks').style.display = 'none';

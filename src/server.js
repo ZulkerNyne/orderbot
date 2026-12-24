@@ -635,6 +635,36 @@ app.post('/api/admin/restaurants/:id/subscription', verifyToken, requireAdmin, a
 });
 
 // ══════════════════════════════════════
+// STRIPE PAYMENT INTENT (for Google Pay / Apple Pay)
+// ══════════════════════════════════════
+app.post('/api/payment-intent/:slug', orderLimiter, async (req, res) => {
+  const restaurant = db.getRestaurantBySlug(req.params.slug);
+  if (!restaurant) return res.status(404).json({ error: 'Restaurant not found' });
+  if (!stripeClient) return res.status(400).json({ error: 'Stripe not configured' });
+
+  const { amount, orderId } = req.body;
+  if (!amount || amount <= 0) return res.status(400).json({ error: 'Invalid amount' });
+
+  try {
+    const paymentIntent = await stripeClient.paymentIntents.create({
+      amount: Math.round(amount * 100),
+      currency: restaurant.currency === '€' ? 'eur' : 'cad',
+      metadata: { restaurantSlug: restaurant.slug, orderId: orderId || '' },
+    });
+    res.json({ clientSecret: paymentIntent.client_secret });
+  } catch (err) {
+    console.error('Payment intent error:', err);
+    res.status(500).json({ error: 'Payment setup failed' });
+  }
+});
+
+// Stripe publishable key for client
+app.get('/api/stripe-key', (req, res) => {
+  const key = process.env.STRIPE_PUBLISHABLE_KEY || '';
+  res.json({ publishableKey: key, configured: !!key });
+});
+
+// ══════════════════════════════════════
 // REAL STRIPE CHECKOUT (customer payment)
 // ══════════════════════════════════════
 app.post('/api/checkout/:slug', async (req, res) => {
