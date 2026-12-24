@@ -101,8 +101,8 @@
         label.textContent = 'Password';
         input.placeholder = 'Enter your password';
         input.type = 'password';
-        input.inputMode = '';
-        input.pattern = '';
+        input.removeAttribute('inputMode');
+        input.removeAttribute('pattern');
       }
       hideError();
     }
