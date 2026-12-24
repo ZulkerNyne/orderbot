@@ -73,7 +73,7 @@
     .card .sub { font-size: .72rem; color: #4A5A8C; font-weight: 500; }
     .card.primary { background: #3B6CE7; color: #fff; border-color: #0F2167; }
     .card.primary .sub { color: #D4E0F7; }
-    .card.game { background: #FFF3E0; }
+
     .card.loyalty { background: #E8F5E9; }
     .card.wifi { background: #E3F2FD; }
     .card.specials { background: #FFF8E1; }
@@ -323,11 +323,6 @@
       <div class="sub" id="stampCount">0/10 stamps</div>
     </div>
 
-    <a class="card game" id="gameBtn">
-      <div class="icon"><img src="/icons/games.png" alt="Games"></div>
-      <div class="label">Game Arcade</div>
-      <div class="sub">Compete with other tables!</div>
-    </a>
 
     <div class="card specials" onclick="showSpecials()">
       <div class="icon"><img src="/icons/specials.png" alt="Specials"></div>
@@ -423,7 +418,7 @@
       document.getElementById('callTableLabel').textContent = 'Table ' + table + ' is calling';
 
       document.getElementById('menuBtn').href = '/menu/' + slug + '?table=' + table;
-      document.getElementById('gameBtn').href = '/games/' + slug + '?table=' + table;
+
       document.getElementById('reviewBtn').href = '/review/' + slug;
 
       fetch('/api/restaurant/' + slug)
