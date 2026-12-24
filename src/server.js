@@ -142,11 +142,11 @@ app.post('/api/stripe/webhook', express.raw({ type: 'application/json' }), (req,
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
-// CSRF protection: state-changing API requests must send JSON content-type
+// CSRF protection: state-changing API requests must send JSON or multipart (file uploads)
 app.use('/api', (req, res, next) => {
   if (['POST', 'PUT', 'PATCH', 'DELETE'].includes(req.method)) {
     const ct = req.headers['content-type'] || '';
-    if (!ct.includes('application/json')) {
+    if (!ct.includes('application/json') && !ct.includes('multipart/form-data')) {
       return res.status(415).json({ error: 'Content-Type must be application/json' });
     }
   }
