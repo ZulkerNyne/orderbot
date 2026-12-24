@@ -290,52 +290,6 @@
     </div>
   </section>
 
-  <!-- COMMISSION CALCULATOR -->
-  <section class="py-16 sm:py-20 max-w-5xl mx-auto px-4 sm:px-6">
-    <div class="text-center max-w-xl mx-auto mb-10">
-      <span class="inline-block px-3.5 py-1 rounded-full bg-coral-light border-[1.5px] border-plum text-plum text-xs font-bold uppercase tracking-wider mb-3">See Your Savings</span>
-      <h2 class="font-display font-bold text-3xl sm:text-4xl text-plum">How Much Are Third-Party Platforms Taking?</h2>
-      <p class="text-plum-muted mt-2 text-base">Slide the numbers to see what you keep with QRWaiter's 0% commission vs. giving a cut to ordering platforms.</p>
-    </div>
-    <div class="sketch-card p-7 sm:p-10">
-      <div class="grid sm:grid-cols-3 gap-6 mb-8">
-        <div>
-          <label class="block text-xs font-bold uppercase tracking-wider text-plum mb-2">Monthly Orders</label>
-          <input type="range" id="calc-orders" min="100" max="3000" value="800" step="50" class="w-full accent-[#3B6CE7]">
-          <div class="text-center font-display font-bold text-2xl text-plum mt-1"><span id="calc-orders-val">800</span></div>
-        </div>
-        <div>
-          <label class="block text-xs font-bold uppercase tracking-wider text-plum mb-2">Avg Order Value ($)</label>
-          <input type="range" id="calc-avg" min="8" max="60" value="22" step="1" class="w-full accent-[#3B6CE7]">
-          <div class="text-center font-display font-bold text-2xl text-plum mt-1">$<span id="calc-avg-val">22</span></div>
-        </div>
-        <div>
-          <label class="block text-xs font-bold uppercase tracking-wider text-plum mb-2">Their Commission (%)</label>
-          <input type="range" id="calc-pct" min="10" max="35" value="25" step="1" class="w-full accent-[#3B6CE7]">
-          <div class="text-center font-display font-bold text-2xl text-coral-deep mt-1"><span id="calc-pct-val">25</span>%</div>
-        </div>
-      </div>
-      <div class="sketch-divider mb-8"></div>
-      <div class="grid sm:grid-cols-3 gap-6 text-center">
-        <div class="sketch-card-flat p-5">
-          <div class="text-xs font-bold uppercase tracking-wider text-plum-muted mb-1">Lost to Commission</div>
-          <div class="font-display font-bold text-3xl text-coral-deep" id="calc-lost">$4,400</div>
-          <div class="text-xs text-plum-muted mt-1">per month</div>
-        </div>
-        <div class="sketch-card-flat p-5 bg-sage-light/50">
-          <div class="text-xs font-bold uppercase tracking-wider text-plum-muted mb-1">You Keep with QRWaiter</div>
-          <div class="font-display font-bold text-3xl text-plum" id="calc-keep">$17,600</div>
-          <div class="text-xs text-plum-muted mt-1">per month (0% commission)</div>
-        </div>
-        <div class="sketch-card-flat p-5 bg-mustard-light/50">
-          <div class="text-xs font-bold uppercase tracking-wider text-plum-muted mb-1">Annual Savings</div>
-          <div class="font-display font-bold text-3xl text-sage-deep" id="calc-annual">$52,800</div>
-          <div class="text-xs text-plum-muted mt-1">back in your pocket</div>
-        </div>
-      </div>
-    </div>
-  </section>
-
   <!-- PRICING -->
   <section id="pricing" class="py-16 sm:py-20 max-w-5xl mx-auto px-4 sm:px-6">
     <div class="text-center max-w-xl mx-auto mb-12">
@@ -526,25 +480,6 @@
         .then(() => { document.getElementById('lead-confirmation').classList.remove('hidden'); this.reset(); showToast('Request submitted!'); })
         .catch(() => { document.getElementById('lead-confirmation').classList.remove('hidden'); showToast('Request submitted!'); });
     });
-
-    // Commission Calculator
-    function updateCalc() {
-      const orders = parseInt(document.getElementById('calc-orders').value);
-      const avg = parseInt(document.getElementById('calc-avg').value);
-      const pct = parseInt(document.getElementById('calc-pct').value);
-      document.getElementById('calc-orders-val').textContent = orders.toLocaleString();
-      document.getElementById('calc-avg-val').textContent = avg;
-      document.getElementById('calc-pct-val').textContent = pct;
-      const revenue = orders * avg;
-      const lost = Math.round(revenue * pct / 100);
-      const keep = revenue - lost;
-      document.getElementById('calc-lost').textContent = '$' + lost.toLocaleString();
-      document.getElementById('calc-keep').textContent = '$' + revenue.toLocaleString();
-      document.getElementById('calc-annual').textContent = '$' + (lost * 12).toLocaleString();
-    }
-    document.getElementById('calc-orders').addEventListener('input', updateCalc);
-    document.getElementById('calc-avg').addEventListener('input', updateCalc);
-    document.getElementById('calc-pct').addEventListener('input', updateCalc);
 
     // FAQ Toggle
     function toggleFaq(el) {
