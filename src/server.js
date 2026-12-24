@@ -823,9 +823,9 @@ app.get('/table/:slug/:tableNum', (req, res) => {
   const ratingText = reviewStats.total > 0 ? `${reviewStats.average.toFixed(1)} ${stars} (${reviewStats.total} reviews)` : '';
 
   res.send(`<!DOCTYPE html><html><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${restaurant.name} — Table ${table}</title>
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Lilita+One&display=swap" rel="stylesheet">
 <style>*{margin:0;padding:0;box-sizing:border-box}body{font-family:'DM Sans',system-ui,sans-serif;background:#F5F0E8;min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#0F2167;padding:20px}
-.logo{font-size:4rem;margin-bottom:12px}.title{font-family:'Fredoka',sans-serif;font-size:1.8rem;font-weight:700;margin-bottom:4px}.table-badge{background:#D4E0F7;border:2px solid #0F2167;border-radius:9999px;padding:6px 20px;font-size:.9rem;color:#0F2167;margin:12px 0 16px;font-weight:600}
+.logo{font-size:4rem;margin-bottom:12px}.title{font-family:'Lilita One',sans-serif;font-size:1.8rem;font-weight:700;margin-bottom:4px}.table-badge{background:#D4E0F7;border:2px solid #0F2167;border-radius:9999px;padding:6px 20px;font-size:.9rem;color:#0F2167;margin:12px 0 16px;font-weight:600}
 .rating{color:#CFA544;font-size:.9rem;margin-bottom:24px}
 .btn{display:flex;align-items:center;gap:12px;padding:16px 28px;border:2px solid #0F2167;border-radius:22px 26px 24px 20px / 24px 20px 26px 22px;font-size:1.1rem;font-weight:600;text-decoration:none;width:100%;max-width:340px;margin-bottom:12px;transition:transform .15s,box-shadow .15s;justify-content:center;box-shadow:4px 5px 0 #0F2167}
 .btn:hover{transform:translate(-1px,-2px);box-shadow:5px 7px 0 #0F2167}.btn-web{background:#FFFFFF;color:#0F2167}</style></head><body>
