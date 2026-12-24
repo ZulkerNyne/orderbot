@@ -187,9 +187,12 @@ function requireOwner(req, res, next) {
   next();
 }
 
-// ── WebSocket (keyed by restaurant for kitchen, by orderId for customers) ──
+// ── WebSocket (keyed by restaurant for kitchen, by orderId for customers, games) ──
 const kitchenClients = new Map();
 const customerClients = new Map();
+const gameScores = new Map();
+const gamePlayers = new Map();
+
 wss.on('connection', (ws, req) => {
   const url = new URL(req.url, 'http://localhost');
   const restaurantId = url.searchParams.get('restaurant');
@@ -204,12 +207,86 @@ wss.on('connection', (ws, req) => {
   } else if (restaurantId) {
     if (!kitchenClients.has(restaurantId)) kitchenClients.set(restaurantId, new Set());
     kitchenClients.get(restaurantId).add(ws);
+    const r = db.getRestaurant(restaurantId);
+    ws._restaurantSlug = r?.slug;
+    ws._restaurantId = restaurantId;
     ws.on('close', () => {
       const set = kitchenClients.get(restaurantId);
       if (set) { set.delete(ws); if (!set.size) kitchenClients.delete(restaurantId); }
     });
   }
+
+  ws.on('message', (raw) => {
+    try {
+      const msg = JSON.parse(raw);
+      if (msg.type === 'game_join' || msg.type === 'game_playing' || msg.type === 'game_score') {
+        const key = msg.slug;
+        if (!key) return;
+        ws._gameSlug = key;
+        ws._gameTable = msg.table;
+
+        if (msg.type === 'game_join') {
+          if (!gamePlayers.has(key)) gamePlayers.set(key, new Map());
+          gamePlayers.get(key).set(msg.playerId, { table: msg.table, game: null });
+          broadcastGamePlayers(key);
+        }
+        if (msg.type === 'game_playing') {
+          if (gamePlayers.has(key) && gamePlayers.get(key).has(msg.playerId || ws._gamePlayerId)) {
+            const p = gamePlayers.get(key).get(msg.playerId || ws._gamePlayerId);
+            if (p) p.game = msg.game;
+          }
+          ws._gamePlayerId = msg.playerId || ws._gamePlayerId;
+          broadcastGamePlayers(key);
+        }
+        if (msg.type === 'game_score') {
+          if (!gameScores.has(key)) gameScores.set(key, { tap: [], memory: [], reaction: [] });
+          const scores = gameScores.get(key);
+          if (scores[msg.game]) {
+            const existing = scores[msg.game].findIndex(s => s.playerId === msg.playerId);
+            const entry = { playerId: msg.playerId, table: msg.table, score: msg.score, display: msg.detail, time: Date.now() };
+            if (existing >= 0) {
+              if (msg.game === 'memory' ? msg.score < scores[msg.game][existing].score : msg.score > scores[msg.game][existing].score) {
+                scores[msg.game][existing] = entry;
+              }
+            } else {
+              scores[msg.game].push(entry);
+            }
+            scores[msg.game].sort((a, b) => msg.game === 'memory' ? a.score - b.score : b.score - a.score);
+            broadcastGameLeaderboard(key, msg.game, scores[msg.game]);
+          }
+        }
+      }
+    } catch {}
+  });
+
+  ws.on('close', () => {
+    if (ws._gameSlug && ws._gamePlayerId) {
+      const players = gamePlayers.get(ws._gameSlug);
+      if (players) {
+        players.delete(ws._gamePlayerId);
+        broadcastGamePlayers(ws._gameSlug);
+      }
+    }
+  });
 });
+
+function broadcastGameLeaderboard(slug, game, scores) {
+  const msg = JSON.stringify({ type: 'game_leaderboard', game, scores: scores.slice(0, 10) });
+  wss.clients.forEach(client => {
+    if (client.readyState === 1 && client._gameSlug === slug) client.send(msg);
+  });
+}
+
+function broadcastGamePlayers(slug) {
+  const players = gamePlayers.get(slug);
+  if (!players) return;
+  const counts = { tap: 0, memory: 0, reaction: 0 };
+  for (const [, p] of players) { if (p.game && counts[p.game] !== undefined) counts[p.game]++; }
+  const msg = JSON.stringify({ type: 'game_players', counts });
+  wss.clients.forEach(client => {
+    if (client.readyState === 1 && client._gameSlug === slug) client.send(msg);
+  });
+}
 
 function broadcastToKitchen(restaurantId, data) {
   const clients = kitchenClients.get(restaurantId);
@@ -821,28 +898,65 @@ app.get('/api/qr/:slug/all', async (req, res) => {
 });
 
 // ══════════════════════════════════════
-// TABLE LANDING PAGE
+// TABLE HUB (QR landing)
 // ══════════════════════════════════════
 app.get('/table/:slug/:tableNum', (req, res) => {
   const restaurant = db.getRestaurantBySlug(req.params.slug);
   if (!restaurant) return res.status(404).send('Restaurant not found');
   const table = req.params.tableNum;
-  const reviewStats = db.getReviewStats(restaurant.id);
-  const stars = reviewStats.total > 0 ? '\u2605'.repeat(Math.round(reviewStats.average)) + '\u2606'.repeat(5 - Math.round(reviewStats.average)) : '';
-  const ratingText = reviewStats.total > 0 ? `${reviewStats.average.toFixed(1)} ${stars} (${reviewStats.total} reviews)` : '';
+  const hubHtml = require('fs').readFileSync(path.join(__dirname, '..', 'public', 'hub.html'), 'utf8');
+  const injected = hubHtml.replace('</head>', `<script>window.SLUG='${restaurant.slug}';window.TABLE='${table}';</script></head>`);
+  res.send(injected);
+});
 
-  res.send(`<!DOCTYPE html><html><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${restaurant.name} — Table ${table}</title>
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Lilita+One&display=swap" rel="stylesheet">
-<style>*{margin:0;padding:0;box-sizing:border-box}body{font-family:'DM Sans',system-ui,sans-serif;background:#F5F0E8;min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#0F2167;padding:20px}
-.logo{font-size:4rem;margin-bottom:12px}.title{font-family:'Lilita One',sans-serif;font-size:1.8rem;font-weight:700;margin-bottom:4px}.table-badge{background:#D4E0F7;border:2px solid #0F2167;border-radius:9999px;padding:6px 20px;font-size:.9rem;color:#0F2167;margin:12px 0 16px;font-weight:600}
-.rating{color:#CFA544;font-size:.9rem;margin-bottom:24px}
-.btn{display:flex;align-items:center;gap:12px;padding:16px 28px;border:2px solid #0F2167;border-radius:22px 26px 24px 20px / 24px 20px 26px 22px;font-size:1.1rem;font-weight:600;text-decoration:none;width:100%;max-width:340px;margin-bottom:12px;transition:transform .15s,box-shadow .15s;justify-content:center;box-shadow:4px 5px 0 #0F2167}
-.btn:hover{transform:translate(-1px,-2px);box-shadow:5px 7px 0 #0F2167}.btn-web{background:#FFFFFF;color:#0F2167}</style></head><body>
-<div class="logo">${restaurant.logo}</div><h1 class="title">${restaurant.name}</h1><div class="table-badge">Table ${table}</div>
-${ratingText ? `<div class="rating">${ratingText}</div>` : ''}
-<a href="/menu/${restaurant.slug}?table=${table}" class="btn btn-web">Browse Menu</a>
-<a href="/order/${restaurant.slug}?table=${table}" class="btn btn-web" style="background:#D4E0F7">Talk to Team</a>
-</body></html>`);
+app.get('/games/:slug', (req, res) => {
+  const restaurant = db.getRestaurantBySlug(req.params.slug);
+  if (!restaurant) return res.status(404).send('Restaurant not found');
+  res.sendFile(path.join(__dirname, '..', 'public', 'games.html'));
+});
+
+// ── Hub API endpoints ──
+app.get('/api/hub/:slug/specials', (req, res) => {
+  const restaurant = db.getRestaurantBySlug(req.params.slug);
+  if (!restaurant) return res.status(404).json({ error: 'Not found' });
+  res.json({ specials: restaurant.dailySpecials || [] });
+});
+
+app.get('/api/hub/:slug/loyalty', (req, res) => {
+  const restaurant = db.getRestaurantBySlug(req.params.slug);
+  if (!restaurant) return res.status(404).json({ error: 'Not found' });
+  const phone = req.query.phone;
+  if (!phone) return res.status(400).json({ error: 'Phone required' });
+  const customer = db.getCustomer(restaurant.id, phone);
+  const orderCount = customer ? (customer.orderCount || 0) : 0;
+  const maxStamps = restaurant.loyaltyStamps || 10;
+  res.json({ stamps: orderCount % maxStamps, maxStamps, restaurantName: restaurant.name, totalOrders: orderCount });
+});
+
+app.post('/api/hub/:slug/call-server', (req, res) => {
+  const restaurant = db.getRestaurantBySlug(req.params.slug);
+  if (!restaurant) return res.status(404).json({ error: 'Not found' });
+  const { table, type } = req.body;
+  const labels = { water: '💧 Water', napkins: '🧻 Napkins', bill: '💳 Bill', help: '🙋 Help', cleanup: '🧹 Cleanup' };
+  const alert = { id: Date.now(), table, type, label: labels[type] || type, time: new Date().toISOString() };
+  broadcastToKitchen(restaurant.id, { type: 'server_call', alert });
+  res.json({ success: true });
+});
+
+// ── Owner API: update hub settings ──
+app.put('/api/owner/:slug/hub-settings', verifyToken, requireOwner, (req, res) => {
+  const restaurant = db.getRestaurantBySlug(req.params.slug);
+  if (!restaurant) return res.status(404).json({ error: 'Not found' });
+  const { wifiName, wifiPassword, dailySpecials, loyaltyStamps, instagramUrl, socialUrl } = req.body;
+  const updates = {};
+  if (wifiName !== undefined) updates.wifiName = wifiName;
+  if (wifiPassword !== undefined) updates.wifiPassword = wifiPassword;
+  if (dailySpecials !== undefined) updates.dailySpecials = dailySpecials;
+  if (loyaltyStamps !== undefined) updates.loyaltyStamps = loyaltyStamps;
+  if (instagramUrl !== undefined) updates.instagramUrl = instagramUrl;
+  if (socialUrl !== undefined) updates.socialUrl = socialUrl;
+  db.updateRestaurant(restaurant.id, updates);
+  res.json({ success: true });
 });
 
 // ══════════════════════════════════════

@@ -262,6 +262,7 @@
         if (data.type === 'new_order') { showToast('New order! ' + data.order.shortId); playSound(); loadOrders(); }
         else if (data.type === 'status_update') { loadOrders(); }
         else if (data.type === 'call_server') { showToast(`🔔 Table ${data.tableNumber}: ${data.request}`); playSound(); }
+        else if (data.type === 'server_call') { showToast(`🔔 Table ${data.alert.table}: ${data.alert.label}`); playSound(); }
         else if (data.type === 'human_handoff') { lastHandoffPhone = data.phone; addChatMsg(data.name || data.phone, data.message); showToast((data.name || 'Customer') + ' wants to talk'); playSound(); }
       };
       ws.onclose = () => setTimeout(connectWS, 3000);

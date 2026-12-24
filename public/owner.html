@@ -99,6 +99,7 @@
           <button onclick="showTab('orders',this)">Orders</button>
           <button onclick="showTab('qr',this)">QR Codes</button>
           <button onclick="showTab('reviews',this)">Reviews</button>
+          <button onclick="showTab('hub',this)">Hub Settings</button>
           <button onclick="showTab('settings',this)">Settings</button>
         </div>
         <button class="logout" onclick="logout()">Logout</button>
@@ -156,6 +157,35 @@
     <div class="tab-content" id="tab-reviews">
       <div class="card" id="reviewStats"></div>
       <div id="reviewList"></div>
+    </div>
+
+    <div class="tab-content" id="tab-hub">
+      <div class="card">
+        <h3>📶 WiFi Settings</h3>
+        <p style="color:#4A5A8C;font-size:13px;margin-bottom:12px">Customers can see your WiFi credentials when they scan the QR code.</p>
+        <div class="form-row"><input id="hubWifiName" placeholder="WiFi network name"><input id="hubWifiPass" placeholder="WiFi password"></div>
+        <button class="btn" onclick="saveHubSettings()">Save WiFi</button>
+      </div>
+      <div class="card">
+        <h3>⭐ Today's Specials</h3>
+        <p style="color:#4A5A8C;font-size:13px;margin-bottom:12px">Add daily specials visible from the QR hub.</p>
+        <div id="specialsList"></div>
+        <div class="form-row"><input id="specialName" placeholder="Item name"><input id="specialPrice" placeholder="Price" type="number" step="0.01"></div>
+        <div class="form-row full"><input id="specialDesc" placeholder="Description (optional)"></div>
+        <button class="btn btn-secondary" onclick="addSpecial()">+ Add Special</button>
+        <button class="btn" onclick="saveHubSettings()" style="margin-top:8px">Save Specials</button>
+      </div>
+      <div class="card">
+        <h3>💳 Loyalty Card</h3>
+        <p style="color:#4A5A8C;font-size:13px;margin-bottom:12px">Customers collect stamps with every order. Set how many stamps for a free item.</p>
+        <div class="form-row"><input id="hubLoyaltyStamps" placeholder="Stamps needed (default: 10)" type="number" min="3" max="20"></div>
+      </div>
+      <div class="card">
+        <h3>📱 Social Media</h3>
+        <p style="color:#4A5A8C;font-size:13px;margin-bottom:12px">Show a "Follow Us" button on the QR hub.</p>
+        <div class="form-row"><input id="hubInstagram" placeholder="Instagram URL"><input id="hubSocial" placeholder="Other social URL"></div>
+        <button class="btn" onclick="saveHubSettings()">Save All Hub Settings</button>
+      </div>
     </div>
 
     <div class="tab-content" id="tab-settings">
@@ -223,6 +253,7 @@
       if (name === 'orders') loadOrders();
       if (name === 'qr') loadQR();
       if (name === 'reviews') loadReviews();
+      if (name === 'hub') loadHubSettings();
       if (name === 'settings') loadSettings();
       if (name === 'overview') loadOverview();
     }
@@ -442,6 +473,64 @@
         `;
       }
       document.getElementById('qrGrid').innerHTML = html;
+    }
+
+    // ── Hub Settings ──
+    let hubSpecials = [];
+
+    function loadHubSettings() {
+      document.getElementById('hubWifiName').value = restaurant.wifiName || '';
+      document.getElementById('hubWifiPass').value = restaurant.wifiPassword || '';
+      document.getElementById('hubLoyaltyStamps').value = restaurant.loyaltyStamps || 10;
+      document.getElementById('hubInstagram').value = restaurant.instagramUrl || '';
+      document.getElementById('hubSocial').value = restaurant.socialUrl || '';
+      hubSpecials = restaurant.dailySpecials || [];
+      renderSpecials();
+    }
+
+    function renderSpecials() {
+      const list = document.getElementById('specialsList');
+      list.innerHTML = hubSpecials.map((s, i) =>
+        `<div style="display:flex;align-items:center;gap:8px;padding:8px;background:#F5F0E8;border-radius:8px;margin-bottom:6px">
+          <span style="flex:1;font-weight:600">${s.name}</span>
+          <span style="color:#3B6CE7;font-weight:700">$${(s.price||0).toFixed(2)}</span>
+          <button onclick="removeSpecial(${i})" style="background:none;border:none;cursor:pointer;color:#e74c3c;font-weight:700">✕</button>
+        </div>`
+      ).join('');
+    }
+
+    function addSpecial() {
+      const name = document.getElementById('specialName').value.trim();
+      const price = parseFloat(document.getElementById('specialPrice').value) || 0;
+      const desc = document.getElementById('specialDesc').value.trim();
+      if (!name) return;
+      hubSpecials.push({ name, price, description: desc });
+      document.getElementById('specialName').value = '';
+      document.getElementById('specialPrice').value = '';
+      document.getElementById('specialDesc').value = '';
+      renderSpecials();
+    }
+
+    function removeSpecial(i) {
+      hubSpecials.splice(i, 1);
+      renderSpecials();
+    }
+
+    async function saveHubSettings() {
+      const data = {
+        wifiName: document.getElementById('hubWifiName').value.trim(),
+        wifiPassword: document.getElementById('hubWifiPass').value.trim(),
+        loyaltyStamps: parseInt(document.getElementById('hubLoyaltyStamps').value) || 10,
+        instagramUrl: document.getElementById('hubInstagram').value.trim(),
+        socialUrl: document.getElementById('hubSocial').value.trim(),
+        dailySpecials: hubSpecials,
+      };
+      const res = await apiFetch(`/api/owner/${restaurant.slug}/hub-settings`, {
+        method: 'PUT', body: JSON.stringify(data)
+      });
+      if (!res) return;
+      Object.assign(restaurant, data);
+      showToast('Hub settings saved!');
     }
 
     function loadSettings() {

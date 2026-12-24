@@ -1,0 +1,416 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <title>Game Arcade</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Lilita+One&display=swap" rel="stylesheet">
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: 'DM Sans', system-ui, sans-serif; background: #F5F0E8; min-height: 100vh; color: #0F2167; }
+    .header {
+      background: #0F2167; color: #fff; padding: 16px 20px; display: flex; align-items: center; gap: 12px;
+    }
+    .header .back { color: #fff; text-decoration: none; font-size: 1.5rem; line-height: 1; }
+    .header h1 { font-family: 'Lilita One', sans-serif; font-size: 1.3rem; }
+    .header .table-badge {
+      margin-left: auto; background: rgba(255,255,255,0.15); border: 1.5px solid rgba(255,255,255,0.4);
+      border-radius: 9999px; padding: 3px 14px; font-size: .75rem; font-weight: 600; color: #D4E0F7;
+    }
+    .game-select { padding: 16px; max-width: 440px; margin: 0 auto; }
+    .game-select h2 { font-family: 'Lilita One', sans-serif; font-size: 1.1rem; margin-bottom: 12px; text-align: center; }
+    .game-cards { display: flex; flex-direction: column; gap: 12px; }
+    .game-card {
+      background: #fff; border: 2px solid #0F2167; border-radius: 18px; padding: 18px; cursor: pointer;
+      display: flex; align-items: center; gap: 14px; box-shadow: 3px 4px 0 #0F2167;
+      transition: transform .15s, box-shadow .15s;
+    }
+    .game-card:hover { transform: translate(-1px,-2px); box-shadow: 4px 6px 0 #0F2167; }
+    .game-card .emoji { font-size: 2.2rem; }
+    .game-card .info h3 { font-family: 'Lilita One', sans-serif; font-size: 1rem; }
+    .game-card .info p { font-size: .8rem; color: #4A5A8C; }
+    .game-card .players { margin-left: auto; text-align: center; }
+    .game-card .players .count { font-family: 'Lilita One', sans-serif; font-size: 1.3rem; color: #3B6CE7; }
+    .game-card .players .label { font-size: .65rem; color: #4A5A8C; }
+
+    /* ── Game screens ── */
+    .game-screen { display: none; padding: 16px; max-width: 440px; margin: 0 auto; }
+    .game-screen.active { display: block; }
+    .game-title { font-family: 'Lilita One', sans-serif; font-size: 1.3rem; text-align: center; margin-bottom: 4px; }
+    .game-subtitle { text-align: center; font-size: .8rem; color: #4A5A8C; margin-bottom: 16px; }
+
+    /* Leaderboard */
+    .leaderboard {
+      background: #fff; border: 2px solid #0F2167; border-radius: 14px; padding: 12px; margin-bottom: 16px;
+    }
+    .leaderboard h4 { font-family: 'Lilita One', sans-serif; font-size: .9rem; margin-bottom: 8px; text-align: center; }
+    .lb-row { display: flex; justify-content: space-between; padding: 6px 8px; border-radius: 8px; margin-bottom: 2px; font-size: .85rem; font-weight: 600; }
+    .lb-row.me { background: #D4E0F7; }
+    .lb-row .rank { width: 24px; }
+    .lb-row .score { color: #3B6CE7; font-family: 'Lilita One', sans-serif; }
+
+    /* ── TAP BATTLE ── */
+    .tap-area {
+      background: linear-gradient(135deg, #3B6CE7, #0F2167); border-radius: 20px; padding: 40px 20px;
+      text-align: center; color: #fff; min-height: 260px; display: flex; flex-direction: column;
+      align-items: center; justify-content: center; user-select: none; -webkit-user-select: none;
+      touch-action: manipulation; cursor: pointer;
+    }
+    .tap-area .count { font-family: 'Lilita One', sans-serif; font-size: 5rem; line-height: 1; }
+    .tap-area .label { font-size: .9rem; opacity: .8; margin-top: 8px; }
+    .tap-area .timer { font-family: 'Lilita One', sans-serif; font-size: 1.5rem; margin-top: 12px; }
+    .tap-area.go { background: linear-gradient(135deg, #2ecc71, #27ae60); }
+    .tap-area.done { background: linear-gradient(135deg, #e74c3c, #c0392b); }
+
+    /* ── EMOJI MEMORY ── */
+    .memory-grid {
+      display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 16px;
+    }
+    .memory-card {
+      aspect-ratio: 1; background: #3B6CE7; border: 2px solid #0F2167; border-radius: 12px;
+      display: flex; align-items: center; justify-content: center; font-size: 1.8rem;
+      cursor: pointer; transition: transform .3s; user-select: none;
+    }
+    .memory-card.flipped { background: #fff; transform: rotateY(180deg); }
+    .memory-card.matched { background: #E8F5E9; border-color: #2ecc71; }
+    .memory-card:not(.flipped):not(.matched)::after {
+      content: '?'; color: #fff; font-family: 'Lilita One', sans-serif; font-size: 1.5rem;
+    }
+    .memory-stats { display: flex; justify-content: center; gap: 24px; margin-bottom: 16px; }
+    .memory-stat { text-align: center; }
+    .memory-stat .val { font-family: 'Lilita One', sans-serif; font-size: 1.5rem; color: #3B6CE7; }
+    .memory-stat .lbl { font-size: .7rem; color: #4A5A8C; }
+
+    /* ── REACTION RACE ── */
+    .reaction-items {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 16px;
+    }
+    .reaction-item {
+      aspect-ratio: 1; background: #fff; border: 2px solid #0F2167; border-radius: 14px;
+      display: flex; align-items: center; justify-content: center; font-size: 2.5rem;
+      cursor: pointer; transition: transform .1s, background .1s; user-select: none;
+    }
+    .reaction-item:active { transform: scale(0.9); }
+    .reaction-item.correct { background: #E8F5E9; border-color: #2ecc71; }
+    .reaction-item.wrong { background: #FDEDED; border-color: #e74c3c; }
+    .reaction-prompt {
+      text-align: center; font-family: 'Lilita One', sans-serif; font-size: 1.3rem;
+      background: #fff; border: 2px solid #0F2167; border-radius: 14px; padding: 14px;
+      margin-bottom: 14px; box-shadow: 3px 4px 0 #0F2167;
+    }
+    .reaction-score { display: flex; justify-content: center; gap: 20px; margin-bottom: 14px; }
+    .reaction-score .val { font-family: 'Lilita One', sans-serif; font-size: 1.3rem; }
+
+    /* Start/Result buttons */
+    .game-btn {
+      display: block; width: 100%; padding: 14px; background: #3B6CE7; color: #fff;
+      border: 2px solid #0F2167; border-radius: 14px; font-family: 'Lilita One', sans-serif;
+      font-size: 1.1rem; cursor: pointer; text-align: center; box-shadow: 3px 4px 0 #0F2167;
+      transition: transform .15s; margin-top: 12px;
+    }
+    .game-btn:hover { transform: translate(-1px,-2px); }
+    .game-btn.secondary { background: #F5F0E8; color: #0F2167; }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <a class="back" id="backBtn">&larr;</a>
+    <h1>🎮 Game Arcade</h1>
+    <div class="table-badge" id="tableBadge"></div>
+  </div>
+
+  <!-- Game Select -->
+  <div class="game-select" id="gameSelect">
+    <h2>Choose a Game</h2>
+    <div class="game-cards">
+      <div class="game-card" onclick="startGame('tap')">
+        <div class="emoji">👆</div>
+        <div class="info"><h3>Tap Battle</h3><p>Tap as fast as you can! 15 seconds.</p></div>
+        <div class="players"><div class="count" id="tapPlayers">0</div><div class="label">playing</div></div>
+      </div>
+      <div class="game-card" onclick="startGame('memory')">
+        <div class="emoji">🧠</div>
+        <div class="info"><h3>Emoji Memory</h3><p>Match pairs — fastest time wins!</p></div>
+        <div class="players"><div class="count" id="memPlayers">0</div><div class="label">playing</div></div>
+      </div>
+      <div class="game-card" onclick="startGame('reaction')">
+        <div class="emoji">⚡</div>
+        <div class="info"><h3>Reaction Race</h3><p>Find the right emoji fast!</p></div>
+        <div class="players"><div class="count" id="reactPlayers">0</div><div class="label">playing</div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TAP BATTLE -->
+  <div class="game-screen" id="tapGame">
+    <div class="game-title">👆 Tap Battle</div>
+    <div class="game-subtitle">Table <span class="tbl"></span> — tap as fast as you can!</div>
+    <div class="leaderboard" id="tapLeaderboard">
+      <h4>🏆 Live Leaderboard</h4>
+      <div id="tapLbRows"></div>
+    </div>
+    <div class="tap-area" id="tapArea" ontouchstart="tap(event)" onmousedown="tap(event)">
+      <div class="count" id="tapCount">0</div>
+      <div class="label" id="tapLabel">Tap to start!</div>
+      <div class="timer" id="tapTimer"></div>
+    </div>
+    <button class="game-btn secondary" onclick="backToMenu()" style="margin-top:12px">Back to Games</button>
+  </div>
+
+  <!-- EMOJI MEMORY -->
+  <div class="game-screen" id="memoryGame">
+    <div class="game-title">🧠 Emoji Memory</div>
+    <div class="game-subtitle">Table <span class="tbl"></span> — match all pairs!</div>
+    <div class="memory-stats">
+      <div class="memory-stat"><div class="val" id="memMoves">0</div><div class="lbl">Moves</div></div>
+      <div class="memory-stat"><div class="val" id="memTime">0s</div><div class="lbl">Time</div></div>
+      <div class="memory-stat"><div class="val" id="memPairs">0/8</div><div class="lbl">Pairs</div></div>
+    </div>
+    <div class="leaderboard" id="memLeaderboard">
+      <h4>🏆 Fastest Times</h4>
+      <div id="memLbRows"></div>
+    </div>
+    <div class="memory-grid" id="memGrid"></div>
+    <button class="game-btn secondary" onclick="backToMenu()">Back to Games</button>
+  </div>
+
+  <!-- REACTION RACE -->
+  <div class="game-screen" id="reactionGame">
+    <div class="game-title">⚡ Reaction Race</div>
+    <div class="game-subtitle">Table <span class="tbl"></span> — 10 rounds!</div>
+    <div class="reaction-score">
+      <div><div class="val" id="reactScore">0/10</div><div style="font-size:.7rem;color:#4A5A8C;text-align:center">Score</div></div>
+      <div><div class="val" id="reactTime">0ms</div><div style="font-size:.7rem;color:#4A5A8C;text-align:center">Avg Speed</div></div>
+    </div>
+    <div class="leaderboard" id="reactLeaderboard">
+      <h4>🏆 Leaderboard</h4>
+      <div id="reactLbRows"></div>
+    </div>
+    <div class="reaction-prompt" id="reactPrompt">Press Start!</div>
+    <div class="reaction-items" id="reactGrid"></div>
+    <button class="game-btn" id="reactStartBtn" onclick="startReaction()">Start Game</button>
+    <button class="game-btn secondary" onclick="backToMenu()" style="margin-top:8px">Back to Games</button>
+  </div>
+
+  <script>
+    const params = new URLSearchParams(location.search);
+    const slug = location.pathname.split('/')[2] || '';
+    const table = params.get('table') || '1';
+    const playerId = 'p_' + Math.random().toString(36).substring(2, 8);
+
+    document.getElementById('tableBadge').textContent = 'Table ' + table;
+    document.getElementById('backBtn').href = '/table/' + slug + '/' + table;
+    document.querySelectorAll('.tbl').forEach(el => el.textContent = table);
+
+    let ws;
+    function connectWS() {
+      const protocol = location.protocol === 'https:' ? 'wss:' : 'ws:';
+      ws = new WebSocket(protocol + '//' + location.host + '/ws');
+      ws.onopen = () => ws.send(JSON.stringify({ type: 'game_join', slug, table, playerId }));
+      ws.onmessage = (e) => {
+        const msg = JSON.parse(e.data);
+        if (msg.type === 'game_leaderboard') updateLeaderboard(msg.game, msg.scores);
+        if (msg.type === 'game_players') updatePlayerCounts(msg.counts);
+      };
+      ws.onclose = () => setTimeout(connectWS, 2000);
+    }
+    connectWS();
+
+    function sendScore(game, score, detail) {
+      if (ws && ws.readyState === 1) {
+        ws.send(JSON.stringify({ type: 'game_score', slug, table, playerId, game, score, detail }));
+      }
+    }
+
+    function updateLeaderboard(game, scores) {
+      const mapping = { tap: 'tapLbRows', memory: 'memLbRows', reaction: 'reactLbRows' };
+      const el = document.getElementById(mapping[game]);
+      if (!el) return;
+      el.innerHTML = scores.slice(0, 5).map((s, i) => {
+        const isMe = s.table === table;
+        const medal = i === 0 ? '🥇' : i === 1 ? '🥈' : i === 2 ? '🥉' : (i + 1);
+        return `<div class="lb-row ${isMe ? 'me' : ''}"><span class="rank">${medal}</span><span>Table ${s.table}</span><span class="score">${s.display}</span></div>`;
+      }).join('');
+    }
+
+    function updatePlayerCounts(counts) {
+      document.getElementById('tapPlayers').textContent = counts.tap || 0;
+      document.getElementById('memPlayers').textContent = counts.memory || 0;
+      document.getElementById('reactPlayers').textContent = counts.reaction || 0;
+    }
+
+    function startGame(game) {
+      document.getElementById('gameSelect').style.display = 'none';
+      document.querySelectorAll('.game-screen').forEach(s => s.classList.remove('active'));
+      if (game === 'tap') { document.getElementById('tapGame').classList.add('active'); initTap(); }
+      if (game === 'memory') { document.getElementById('memoryGame').classList.add('active'); initMemory(); }
+      if (game === 'reaction') { document.getElementById('reactionGame').classList.add('active'); }
+      if (ws && ws.readyState === 1) ws.send(JSON.stringify({ type: 'game_playing', slug, table, game }));
+    }
+
+    function backToMenu() {
+      document.querySelectorAll('.game-screen').forEach(s => s.classList.remove('active'));
+      document.getElementById('gameSelect').style.display = '';
+      if (ws && ws.readyState === 1) ws.send(JSON.stringify({ type: 'game_playing', slug, table, game: null }));
+    }
+
+    // ══════════════════════
+    // TAP BATTLE
+    // ══════════════════════
+    let tapState = 'idle', tapCount = 0, tapTimer = null, tapTimeLeft = 15;
+
+    function initTap() {
+      tapState = 'idle'; tapCount = 0; tapTimeLeft = 15;
+      document.getElementById('tapCount').textContent = '0';
+      document.getElementById('tapLabel').textContent = 'Tap to start!';
+      document.getElementById('tapTimer').textContent = '';
+      const area = document.getElementById('tapArea');
+      area.className = 'tap-area';
+    }
+
+    function tap(e) {
+      e.preventDefault();
+      if (tapState === 'idle') {
+        tapState = 'playing'; tapCount = 0; tapTimeLeft = 15;
+        document.getElementById('tapArea').classList.add('go');
+        document.getElementById('tapLabel').textContent = 'TAP TAP TAP!';
+        tapTimer = setInterval(() => {
+          tapTimeLeft--;
+          document.getElementById('tapTimer').textContent = tapTimeLeft + 's';
+          if (tapTimeLeft <= 0) {
+            clearInterval(tapTimer);
+            tapState = 'done';
+            document.getElementById('tapArea').className = 'tap-area done';
+            document.getElementById('tapLabel').textContent = 'Time\'s up! Tap to retry';
+            sendScore('tap', tapCount, tapCount + ' taps');
+          }
+        }, 1000);
+      }
+      if (tapState === 'playing') {
+        tapCount++;
+        document.getElementById('tapCount').textContent = tapCount;
+      }
+      if (tapState === 'done') {
+        initTap();
+      }
+    }
+
+    // ══════════════════════
+    // EMOJI MEMORY
+    // ══════════════════════
+    const foodEmojis = ['🍔','🍕','🌮','🍩','🍦','☕','🧁','🍟','🥤','🍪','🥗','🌯'];
+    let memCards = [], memFlipped = [], memMatched = 0, memMoves = 0, memStart = 0, memTimerInterval = null;
+
+    function initMemory() {
+      memMatched = 0; memMoves = 0; memStart = 0; memFlipped = [];
+      if (memTimerInterval) clearInterval(memTimerInterval);
+      document.getElementById('memMoves').textContent = '0';
+      document.getElementById('memTime').textContent = '0s';
+      document.getElementById('memPairs').textContent = '0/8';
+
+      const picked = foodEmojis.sort(() => Math.random() - 0.5).slice(0, 8);
+      memCards = [...picked, ...picked].sort(() => Math.random() - 0.5);
+      const grid = document.getElementById('memGrid');
+      grid.innerHTML = memCards.map((emoji, i) =>
+        `<div class="memory-card" data-idx="${i}" data-emoji="${emoji}" onclick="flipCard(this)">${emoji}</div>`
+      ).join('');
+    }
+
+    function flipCard(el) {
+      if (el.classList.contains('flipped') || el.classList.contains('matched') || memFlipped.length >= 2) return;
+      if (!memStart) {
+        memStart = Date.now();
+        memTimerInterval = setInterval(() => {
+          document.getElementById('memTime').textContent = ((Date.now() - memStart) / 1000).toFixed(1) + 's';
+        }, 100);
+      }
+      el.classList.add('flipped');
+      memFlipped.push(el);
+      if (memFlipped.length === 2) {
+        memMoves++;
+        document.getElementById('memMoves').textContent = memMoves;
+        const [a, b] = memFlipped;
+        if (a.dataset.emoji === b.dataset.emoji) {
+          a.classList.add('matched');
+          b.classList.add('matched');
+          memMatched++;
+          document.getElementById('memPairs').textContent = memMatched + '/8';
+          memFlipped = [];
+          if (memMatched === 8) {
+            clearInterval(memTimerInterval);
+            const totalTime = ((Date.now() - memStart) / 1000).toFixed(1);
+            document.getElementById('memTime').textContent = totalTime + 's';
+            sendScore('memory', parseFloat(totalTime), totalTime + 's · ' + memMoves + ' moves');
+            setTimeout(() => { if (confirm('You matched all pairs in ' + totalTime + 's! Play again?')) initMemory(); }, 300);
+          }
+        } else {
+          setTimeout(() => {
+            a.classList.remove('flipped');
+            b.classList.remove('flipped');
+            memFlipped = [];
+          }, 600);
+        }
+      }
+    }
+
+    // ══════════════════════
+    // REACTION RACE
+    // ══════════════════════
+    const reactionEmojis = ['🍔','🍕','🌮','🍩','🍦','☕','🧁','🍟','🥤','🍪','🥗','🌯','🧀','🥐','🍳','🥞','🍝','🥨'];
+    let reactRound = 0, reactScore = 0, reactTarget = '', reactTimes = [], reactActive = false;
+
+    function startReaction() {
+      reactRound = 0; reactScore = 0; reactTimes = [];
+      document.getElementById('reactScore').textContent = '0/10';
+      document.getElementById('reactTime').textContent = '0ms';
+      document.getElementById('reactStartBtn').style.display = 'none';
+      nextReactionRound();
+    }
+
+    function nextReactionRound() {
+      if (reactRound >= 10) {
+        const avgTime = Math.round(reactTimes.reduce((a, b) => a + b, 0) / (reactTimes.length || 1));
+        document.getElementById('reactPrompt').textContent = 'Done! ' + reactScore + '/10 · Avg: ' + avgTime + 'ms';
+        document.getElementById('reactGrid').innerHTML = '';
+        document.getElementById('reactStartBtn').style.display = '';
+        document.getElementById('reactStartBtn').textContent = 'Play Again';
+        sendScore('reaction', reactScore * 1000 - avgTime, reactScore + '/10 · ' + avgTime + 'ms');
+        return;
+      }
+      reactRound++;
+      const shuffled = reactionEmojis.sort(() => Math.random() - 0.5);
+      const items = shuffled.slice(0, 9);
+      reactTarget = items[Math.floor(Math.random() * items.length)];
+      document.getElementById('reactPrompt').innerHTML = 'Tap the <span style="font-size:1.5rem">' + reactTarget + '</span> !';
+      const grid = document.getElementById('reactGrid');
+      grid.innerHTML = items.map(emoji =>
+        `<div class="reaction-item" data-emoji="${emoji}" onclick="reactTap(this)">${emoji}</div>`
+      ).join('');
+      reactActive = true;
+      window._reactStart = Date.now();
+    }
+
+    function reactTap(el) {
+      if (!reactActive) return;
+      reactActive = false;
+      const time = Date.now() - window._reactStart;
+      if (el.dataset.emoji === reactTarget) {
+        el.classList.add('correct');
+        reactScore++;
+        reactTimes.push(time);
+        document.getElementById('reactScore').textContent = reactScore + '/10';
+        const avgTime = Math.round(reactTimes.reduce((a, b) => a + b, 0) / reactTimes.length);
+        document.getElementById('reactTime').textContent = avgTime + 'ms';
+      } else {
+        el.classList.add('wrong');
+        document.querySelectorAll('.reaction-item').forEach(item => {
+          if (item.dataset.emoji === reactTarget) item.classList.add('correct');
+        });
+      }
+      setTimeout(nextReactionRound, 800);
+    }
+  </script>
+</body>
+</html>
