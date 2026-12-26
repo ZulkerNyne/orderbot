@@ -527,23 +527,93 @@ app.get('/api/restaurant/:slug/upsells', (req, res) => {
   if (!restaurant) return res.status(404).json({ error: 'Not found' });
   const menuData = db.getMenu(restaurant.id);
   if (!menuData || !menuData.categories) return res.json({ suggestions: [] });
-  const drinks = [];
-  const sides = [];
+
+  const cartItemIds = (req.query.cart || '').split(',').filter(Boolean);
+  const cartCategories = new Set();
+
+  const categoryMap = {};
   for (const cat of menuData.categories) {
     const lowerName = cat.name.toLowerCase();
     for (const item of cat.items) {
-      if (item.available === false) continue;
+      categoryMap[item.id] = lowerName;
+      if (cartItemIds.includes(item.id)) cartCategories.add(lowerName);
+    }
+  }
+
+  const hasDrink = [...cartCategories].some(c => c.includes('drink') || c.includes('beverage') || c.includes('coffee') || c.includes('tea') || c.includes('juice') || c.includes('shake') || c.includes('smoothie'));
+  const hasFood = [...cartCategories].some(c => !c.includes('drink') && !c.includes('beverage') && !c.includes('coffee') && !c.includes('tea') && !c.includes('juice'));
+  const hasSide = [...cartCategories].some(c => c.includes('side') || c.includes('dessert') || c.includes('snack') || c.includes('pastry') || c.includes('bakery'));
+
+  const drinks = [];
+  const sides = [];
+  const upgrades = [];
+
+  for (const cat of menuData.categories) {
+    const lowerName = cat.name.toLowerCase();
+    for (const item of cat.items) {
+      if (item.available === false || cartItemIds.includes(item.id)) continue;
       const price = item.sizes && item.sizes.length > 0 ? item.sizes[0].price : item.price;
-      if (lowerName.includes('drink') || lowerName.includes('beverage') || lowerName.includes('juice') || lowerName.includes('shake') || lowerName.includes('smoothie')) {
-        drinks.push({ id: item.id, name: item.name, price, emoji: cat.emoji || '🥤', image: item.image || null });
-      } else if (lowerName.includes('side') || lowerName.includes('dessert') || lowerName.includes('snack') || lowerName.includes('pastry') || lowerName.includes('bakery')) {
-        sides.push({ id: item.id, name: item.name, price, emoji: cat.emoji || '🍟', image: item.image || null });
+      const entry = { id: item.id, name: item.name, price, emoji: cat.emoji || '', image: item.image || null };
+
+      const isDrinkCat = lowerName.includes('drink') || lowerName.includes('beverage') || lowerName.includes('coffee') || lowerName.includes('tea') || lowerName.includes('juice') || lowerName.includes('shake') || lowerName.includes('smoothie');
+      const isSideCat = lowerName.includes('side') || lowerName.includes('dessert') || lowerName.includes('snack') || lowerName.includes('pastry') || lowerName.includes('bakery');
+
+      if (isDrinkCat) drinks.push(entry);
+      else if (isSideCat) sides.push(entry);
+      else upgrades.push(entry);
+    }
+  }
+
+  const shuffle = arr => arr.sort(() => Math.random() - 0.5);
+  const suggestions = [];
+
+  // Smart rules: suggest what's missing from the order
+  if (hasFood && !hasDrink && drinks.length) {
+    // Got food but no drink → suggest a drink
+    suggestions.push(...shuffle(drinks).slice(0, 2));
+  }
+  if (hasDrink && !hasFood && upgrades.length) {
+    // Got drink but no food → suggest food
+    suggestions.push(...shuffle(upgrades).slice(0, 2));
+  }
+  if (!hasSide && sides.length) {
+    // No side/dessert → suggest one
+    suggestions.push(...shuffle(sides).slice(0, 1));
+  }
+
+  // Fill remaining slots with popular items (cheapest = impulse buys)
+  if (suggestions.length < 3) {
+    const remaining = [...drinks, ...sides, ...upgrades]
+      .filter(s => !suggestions.find(x => x.id === s.id))
+      .sort((a, b) => a.price - b.price);
+    suggestions.push(...remaining.slice(0, 3 - suggestions.length));
+  }
+
+  // Add upsell reason text
+  const labeled = suggestions.slice(0, 3).map(s => {
+    if (hasFood && !hasDrink && drinks.find(d => d.id === s.id)) s.reason = 'Goes great with your meal';
+    else if (hasDrink && !hasFood && upgrades.find(u => u.id === s.id)) s.reason = 'Pair it with a bite';
+    else if (!hasSide && sides.find(d => d.id === s.id)) s.reason = 'Add a treat';
+    else s.reason = 'Popular pick';
+    return s;
+  });
+
+  // Also check owner-defined upsell rules
+  const customRules = restaurant.upsellRules || [];
+  for (const rule of customRules) {
+    if (cartItemIds.includes(rule.whenItem) && !cartItemIds.includes(rule.suggestItem)) {
+      const cat = menuData.categories.find(c => c.items.some(i => i.id === rule.suggestItem));
+      if (cat) {
+        const item = cat.items.find(i => i.id === rule.suggestItem);
+        if (item && item.available !== false) {
+          const price = item.sizes && item.sizes.length > 0 ? item.sizes[0].price : item.price;
+          labeled.unshift({ id: item.id, name: item.name, price, emoji: cat.emoji || '', image: item.image || null, reason: rule.reason || 'Chef recommends' });
+        }
       }
     }
   }
-  const shuffle = arr => arr.sort(() => Math.random() - 0.5);
-  const suggestions = [...shuffle(drinks).slice(0, 2), ...shuffle(sides).slice(0, 2)].slice(0, 3);
-  res.json({ suggestions });
+
+  res.json({ suggestions: labeled.slice(0, 4) });
 });
 
 // ══════════════════════════════════════

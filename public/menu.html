@@ -748,6 +748,7 @@
       document.getElementById('cartTotal').textContent = `$${total.toFixed(2)}`;
       document.getElementById('cartBar').classList.toggle('show', count > 0);
       updatePaymentRequestTotal();
+      loadUpsells();
     }
 
     function openCart() {
@@ -1005,20 +1006,29 @@
     }
     document.getElementById('callModal').addEventListener('click', e => { if (e.target === e.currentTarget) closeCallServer(); });
 
-    // ── Upselling ──
-    async function loadUpsells() {
+    // ── Smart Upselling ──
+    let upsellTimer = null;
+    function loadUpsells() {
+      clearTimeout(upsellTimer);
+      upsellTimer = setTimeout(_loadUpsells, 300);
+    }
+    async function _loadUpsells() {
       try {
-        const res = await fetch(`/api/restaurant/${slug}/upsells`);
-        const data = await res.json();
-        if (!data.suggestions || !data.suggestions.length) return;
         const cartIds = cart.map(c => c.id);
+        const res = await fetch(`/api/restaurant/${slug}/upsells?cart=${cartIds.join(',')}`);
+        const data = await res.json();
+        if (!data.suggestions || !data.suggestions.length) {
+          document.getElementById('upsellSection').style.display = 'none';
+          return;
+        }
         const filtered = data.suggestions.filter(s => !cartIds.includes(s.id));
-        if (!filtered.length) return;
+        if (!filtered.length) { document.getElementById('upsellSection').style.display = 'none'; return; }
         document.getElementById('upsellItems').innerHTML = filtered.map(s => `
           <div class="upsell-card" onclick="quickAddUpsell('${s.id}', '${s.name.replace(/'/g, "\\'")}', ${s.price})">
-            <span class="upsell-emoji">${s.emoji}</span>
+            ${s.image ? `<img src="${s.image}" style="width:40px;height:40px;border-radius:8px;object-fit:cover">` : `<span class="upsell-emoji">${s.emoji || '✨'}</span>`}
             <div class="upsell-info">
               <div class="upsell-name">${s.name}</div>
+              <div style="font-size:0.7rem;color:#4A5A8C;margin-top:1px">${s.reason || ''}</div>
               <div class="upsell-price">+$${s.price.toFixed(2)}</div>
             </div>
           </div>
